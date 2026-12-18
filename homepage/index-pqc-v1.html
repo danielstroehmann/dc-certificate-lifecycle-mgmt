@@ -541,10 +541,10 @@ INIT[4]=function(){
 
 /* ---------- station 5: packet pipeline ---------- */
 INIT[5]=function(){
-  var A={'ECDSA P-256':{pk:65,sig:72,f:'c'},'RSA-2048':{pk:270,sig:256,f:'c'},'ML-DSA-44':{pk:1312,sig:2420,f:'m'},'ML-DSA-65':{pk:1952,sig:3309,f:'m'},'ML-DSA-87':{pk:2592,sig:4627,f:'m'},
+  var A={'ECDSA P-256':{pk:65,sig:72,f:'c'},'RSA-2048':{pk:270,sig:256,f:'c'},'RSA-4096':{pk:526,sig:512,f:'c'},'ML-DSA-44':{pk:1312,sig:2420,f:'m'},'ML-DSA-65':{pk:1952,sig:3309,f:'m'},'ML-DSA-87':{pk:2592,sig:4627,f:'m'},
     'SLH-DSA-128s':{pk:32,sig:7856,f:'s'},'SLH-DSA-128f':{pk:32,sig:17088,f:'s'},'SLH-DSA-256f':{pk:64,sig:49856,f:'s'}};
-  var slots=[{k:'leaf',t:'Leaf key (server)',v:'ML-DSA-44'},{k:'ca',t:'Issuing CA key',v:'ML-DSA-65'},{k:'root',t:'Root key (signs CA)',v:'RSA-2048'}],act=0;
-  var PRE={classic:['ECDSA P-256','ECDSA P-256','ECDSA P-256'],rsa:['RSA-2048','RSA-2048','RSA-2048'],site:['ML-DSA-44','ML-DSA-65','RSA-2048'],dsa65:['ML-DSA-65','ML-DSA-65','ML-DSA-65'],slh:['SLH-DSA-128s','SLH-DSA-128s','SLH-DSA-128s'],slhf:['SLH-DSA-256f','SLH-DSA-256f','SLH-DSA-256f']};
+  var slots=[{k:'leaf',t:'Leaf key (server)',v:'ML-DSA-44'},{k:'ca',t:'Issuing CA key',v:'ML-DSA-65'},{k:'root',t:'Root key (signs CA)',v:'RSA-4096'}],act=0;
+  var PRE={classic:['ECDSA P-256','ECDSA P-256','ECDSA P-256'],rsa:['RSA-2048','RSA-2048','RSA-2048'],site:['ML-DSA-44','ML-DSA-65','RSA-4096'],dsa65:['ML-DSA-65','ML-DSA-65','ML-DSA-65'],slh:['SLH-DSA-128s','SLH-DSA-128s','SLH-DSA-128s'],slhf:['SLH-DSA-256f','SLH-DSA-256f','SLH-DSA-256f']};
   var OH=450,OTHER=1300,MSS=1460,COL={leaf:'#6cb8ff',ca:'#a58bff',cv:'#ffd27a',oh:'#4a5686',ot:'#2c3566'};
   var ch=$('#chips'),sl=$('#slots');
   Object.keys(A).forEach(function(k){var c=document.createElement('div');c.className='chip '+A[k].f;c.textContent=k;c.draggable=true;
