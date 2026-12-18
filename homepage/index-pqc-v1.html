@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="The Lattice Garden - a calm explorable about post-quantum signatures: lattices, Merkle trees, ML-DSA, SLH-DSA and why big signatures hurt TLS.">
+<title>The Lattice Garden // post-quantum signatures</title>
+<!--
+  THE LATTICE GARDEN
+  Single-file explorable for a post-quantum TLS endpoint. No external requests:
+  system fonts, procedural graphics (WebGL shader + canvas + SVG), no sound.
+  Progress is kept in memory and (best effort) localStorage.
+-->
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#050816;--ink:#e8eefc;--dim:rgba(232,238,252,.62);--faint:rgba(232,238,252,.32);
+  --teal:#5ef0d0;--vio:#a58bff;--gold:#ffd27a;--rose:#ff7a9c;--blue:#6cb8ff;
+  --glass:rgba(14,20,48,.58);--line:rgba(160,180,255,.18);
+  --serif:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,'Helvetica Neue',Arial,sans-serif;
+  --mono:ui-monospace,'SF Mono','Cascadia Mono',Menlo,Consolas,'Liberation Mono',monospace;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+#bg,#fx{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+#bg{z-index:0}#fx{z-index:1;pointer-events:none}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--teal)}
+kbd{font-family:var(--mono);font-size:.8em;padding:.1em .45em;border:1px solid var(--line);border-radius:4px;background:rgba(255,255,255,.05)}
+
+/* top bar */
+#top{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  padding:.7rem 1.2rem;background:linear-gradient(rgba(5,8,22,.85),rgba(5,8,22,0))}
+#brand{font-family:var(--serif);letter-spacing:.06em;font-size:1.02rem;color:var(--ink);display:flex;align-items:center;gap:.6rem;white-space:nowrap}
+#brand i{display:inline-block;width:14px;height:14px;background:linear-gradient(135deg,var(--teal),var(--vio));transform:rotate(45deg);border-radius:3px;box-shadow:0 0 14px var(--teal)}
+#dots{display:flex;gap:.35rem;align-items:center}
+#dots button{width:2.15rem;height:2.15rem;border-radius:50%;border:1px solid var(--line);background:rgba(10,14,36,.55);font-size:.78rem;color:var(--dim);
+  transition:all .25s;position:relative;backdrop-filter:blur(6px)}
+#dots button:hover{border-color:var(--teal);color:var(--ink);transform:translateY(-1px)}
+#dots button.on{background:linear-gradient(135deg,rgba(94,240,208,.28),rgba(165,139,255,.28));border-color:var(--teal);color:#fff;box-shadow:0 0 16px rgba(94,240,208,.35)}
+#dots button.seen::after{content:"";position:absolute;right:-1px;top:-1px;width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 6px var(--teal)}
+#dots button.q::before{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid var(--gold);opacity:0}
+#dots button.q.got{border-color:var(--gold);color:var(--gold)}
+#tls{display:inline-flex;align-items:center;gap:.5rem;font-family:var(--mono);font-size:.72rem;padding:.3rem .7rem;border:1px solid var(--line);border-radius:99px;
+  background:rgba(10,14,36,.55);color:var(--dim);white-space:nowrap;max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+#tls b{color:var(--teal);font-weight:400}
+#tls.no b{color:var(--gold)}
+
+/* stations */
+.st{position:fixed;left:0;right:0;top:3.8rem;bottom:3.4rem;z-index:10;display:flex;justify-content:center;overflow:auto;padding:.6rem 1.4rem 1.2rem;
+  opacity:0;pointer-events:none;transform:translateY(14px) scale(.995);transition:opacity .55s ease,transform .55s ease;scrollbar-width:thin}
+.st.on{opacity:1;pointer-events:auto;transform:none}
+.wrap{width:min(1180px,100%);margin:auto 0}
+h1,h2,h3{font-family:var(--serif);font-weight:400}
+h2{font-size:clamp(1.6rem,3.2vw,2.5rem);letter-spacing:.01em;margin-bottom:.35rem}
+h2 small{display:block;font-family:var(--sans);font-size:.72rem;letter-spacing:.28em;text-transform:uppercase;color:var(--teal);margin-bottom:.4rem}
+.lead{color:var(--dim);max-width:70ch;line-height:1.55;margin-bottom:1rem;font-size:1.02rem}
+.lead b,.card b{color:var(--ink);font-weight:600}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 12px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05)}
+.grid{display:grid;gap:1rem}
+.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1fr 1fr}
+.card{padding:1.15rem 1.25rem;line-height:1.5;color:var(--dim);font-size:.95rem;position:relative;overflow:hidden}
+.card h3{font-size:1.25rem;color:var(--ink);margin-bottom:.4rem}
+.card .tag{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;color:var(--teal);margin-bottom:.35rem;display:block}
+.card.v .tag{color:var(--vio)}.card.g .tag{color:var(--gold)}.card.r .tag{color:var(--rose)}
+.btn{padding:.55rem 1.05rem;border-radius:99px;border:1px solid var(--line);background:rgba(20,28,64,.6);font-size:.88rem;transition:all .2s;backdrop-filter:blur(6px)}
+.btn:hover{border-color:var(--teal);box-shadow:0 0 18px rgba(94,240,208,.25);transform:translateY(-1px)}
+.btn.pri{background:linear-gradient(135deg,rgba(94,240,208,.3),rgba(165,139,255,.3));border-color:rgba(94,240,208,.6)}
+.btn.sel{border-color:var(--gold);color:var(--gold)}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+.hint{font-size:.82rem;color:var(--faint);margin-top:.6rem}
+.mono{font-family:var(--mono)}
+.big{font-family:var(--serif);font-size:2.1rem;color:var(--ink);line-height:1}
+
+/* title */
+#s0 .wrap{text-align:center;display:flex;flex-direction:column;align-items:center}
+#hero{width:min(520px,80vw);height:min(300px,34vh);display:block;margin-bottom:.4rem}
+#s0 h1{font-size:clamp(2.6rem,7.4vw,5.8rem);letter-spacing:.04em;line-height:1;background:linear-gradient(100deg,#fff 10%,var(--teal) 45%,var(--vio) 80%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 28px rgba(94,240,208,.28))}
+#s0 .sub{margin:.9rem 0 1.4rem;color:var(--dim);letter-spacing:.32em;text-transform:uppercase;font-size:.78rem}
+#s0 p.t{max-width:60ch;color:var(--dim);line-height:1.6;margin-bottom:1.5rem}
+.start{font-size:1.05rem;padding:.8rem 2rem}
+
+/* lattice */
+#latWrap{position:relative;padding:.4rem}
+#lat{width:100%;height:min(46vh,430px);display:block;border-radius:12px;cursor:crosshair;touch-action:none}
+.stat{display:flex;gap:1.4rem;flex-wrap:wrap;margin:.5rem 0}
+.stat div{min-width:5.5rem}.stat span{display:block;font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--faint)}
+.stat b{font-family:var(--mono);font-weight:400;font-size:1.25rem}
+.ok{color:var(--teal)}.warn{color:var(--gold)}.bad{color:var(--rose)}
+
+/* family bars */
+.bars{display:grid;gap:.4rem}
+.bar{display:grid;grid-template-columns:9.3rem 1fr 5.4rem;align-items:center;gap:.7rem;font-size:.82rem;font-family:var(--mono)}
+.bar .n{color:var(--dim);text-align:right}.bar .v{color:var(--ink)}
+.bar .tr{height:15px;background:rgba(255,255,255,.05);border-radius:8px;overflow:hidden}
+.bar .fl{height:100%;border-radius:8px;width:0;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.bar.c .fl{background:linear-gradient(90deg,#7b88b8,#aab6e8)}.bar.m .fl{background:linear-gradient(90deg,#2fbfa4,var(--teal))}
+.bar.s .fl{background:linear-gradient(90deg,#7a5cf0,var(--vio))}.bar.me{outline:1px solid var(--gold);outline-offset:3px;border-radius:6px}
+
+/* merkle */
+#mk{width:100%;height:min(52vh,440px);display:block}
+#mk g.nd{cursor:default}
+#mk .lf{cursor:pointer}
+#mk rect{transition:fill .35s,stroke .35s,filter .35s}
+#mk text{font-family:var(--mono);fill:var(--ink);font-size:11.5px;text-anchor:middle;pointer-events:none}
+#mk .lab{fill:var(--faint);font-size:10.5px}
+#mk path.e{stroke:rgba(160,180,255,.22);stroke-width:1.4;fill:none;transition:stroke .35s,stroke-width .35s}
+#vlog{font-family:var(--mono);font-size:.8rem;color:var(--dim);min-height:5.4em;line-height:1.55}
+
+/* packets */
+.chips{display:flex;gap:.45rem;flex-wrap:wrap}
+.chip{padding:.4rem .75rem;border-radius:10px;border:1px solid var(--line);background:rgba(20,28,64,.65);font-family:var(--mono);font-size:.78rem;cursor:grab;transition:all .2s;user-select:none}
+.chip:hover{transform:translateY(-2px);border-color:var(--teal)}.chip.c{border-left:3px solid #aab6e8}.chip.m{border-left:3px solid var(--teal)}.chip.s{border-left:3px solid var(--vio)}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem;margin:.8rem 0}
+.slot{padding:.7rem .9rem;border:1.5px dashed var(--line);border-radius:12px;text-align:center;transition:all .2s;background:rgba(10,14,36,.4);cursor:pointer}
+.slot span{display:block;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin-bottom:.25rem}
+.slot b{font-family:var(--mono);font-weight:400;font-size:1.02rem}
+.slot.act{border-color:var(--gold);box-shadow:0 0 22px rgba(255,210,122,.18)}.slot.hov{border-color:var(--teal);background:rgba(94,240,208,.08)}
+#pipe{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:.5rem 0}
+.seg{height:26px;border-radius:5px;opacity:0;transform:translateY(8px) scale(.8);animation:segin .45s forwards}
+@keyframes segin{to{opacity:1;transform:none}}
+.rnd{grid-column:1/-1;font-family:var(--mono);font-size:.72rem;color:var(--gold);display:flex;align-items:center;gap:.6rem;margin-top:.25rem}
+.rnd::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,210,122,.5),transparent)}
+.brk{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:.5rem 0;background:rgba(255,255,255,.05)}
+.brk i{display:block;height:100%;transition:width .6s}
+.leg{font-size:.74rem;color:var(--dim);display:flex;gap:1rem;flex-wrap:wrap}.leg i{display:inline-block;width:.7em;height:.7em;border-radius:2px;margin-right:.35em}
+
+/* quiz */
+#qz .opt{display:block;width:100%;text-align:left;padding:.75rem 1rem;margin:.45rem 0;border-radius:12px;border:1px solid var(--line);background:rgba(20,28,64,.55);transition:all .2s;line-height:1.4}
+#qz .opt:hover:not(:disabled){border-color:var(--teal);transform:translateX(3px)}
+#qz .opt.right{border-color:var(--teal);background:rgba(94,240,208,.14)}#qz .opt.wrong{border-color:var(--rose);background:rgba(255,122,156,.12)}
+#qz .opt:disabled{cursor:default}
+#qexp{min-height:3.2em;color:var(--dim);font-size:.92rem;line-height:1.5;margin:.6rem 0}
+.prog{height:5px;border-radius:3px;background:rgba(255,255,255,.07);margin-bottom:1rem;overflow:hidden}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--vio));transition:width .5s}
+#badge{display:none;text-align:center;padding:1.6rem}
+#badge svg{width:170px;height:170px;filter:drop-shadow(0 0 22px rgba(255,210,122,.45));animation:bob 5s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(2deg)}}
+
+/* trust */
+#chain{width:100%;height:auto;max-height:42vh;display:block}
+#chain text{font-family:var(--sans);fill:var(--ink)}
+.cmd{display:flex;gap:.6rem;align-items:center;padding:.7rem .9rem;background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:10px;font-family:var(--mono);font-size:.78rem;color:var(--teal);overflow:auto;flex-wrap:wrap}
+.cmd code{flex:1;word-break:break-all}
+
+/* footer */
+#foot{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.55rem 1.2rem;
+  background:linear-gradient(rgba(5,8,22,0),rgba(5,8,22,.9));font-size:.74rem;color:var(--faint)}
+#foot .nv{display:flex;gap:.5rem}
+#foot .nv button{padding:.35rem .9rem}
+#foot .mid{font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:center}
+#foot .mid b{color:var(--teal);font-weight:400;cursor:pointer;border-bottom:1px dotted var(--teal)}
+#toast{position:fixed;left:50%;bottom:4.2rem;transform:translate(-50%,20px);z-index:40;padding:.5rem 1rem;border-radius:99px;background:rgba(14,20,48,.95);border:1px solid var(--teal);font-size:.82rem;opacity:0;transition:all .35s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:860px){.g3,.g2,.slots{grid-template-columns:1fr}#tls{display:none}.bar{grid-template-columns:6.5rem 1fr 4.4rem}#dots button{width:1.8rem;height:1.8rem}#foot .mid{display:none}}
+.fast .st{transition:none}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<canvas id="fx"></canvas>
+
+<div id="top">
+  <div id="brand"><i></i>THE LATTICE GARDEN</div>
+  <div id="dots"></div>
+  <div id="tls" title="Connection status of this page"><span id="tlsI">&#128274;</span><span id="tlsT"></span></div>
+</div>
+
+<!-- 0 TITLE -->
+<section class="st on" id="s0"><div class="wrap">
+  <canvas id="hero" width="1040" height="600"></canvas>
+  <h1>The Lattice Garden</h1>
+  <div class="sub">A calm explorable about post-quantum signatures</div>
+  <p class="t">Wander through seven quiet stations. Bend a lattice, grow a Merkle tree, load a TLS handshake with heavy signatures and earn the quantum-safe badge. No timers, no score, no hurry.</p>
+  <div class="row" style="justify-content:center"><button class="btn pri start" id="startBtn">Begin the walk &rarr;</button></div>
+  <div class="hint">Use <kbd>&larr;</kbd> <kbd>&rarr;</kbd> or the numbered stones above to travel.</div>
+</div></section>
+
+<!-- 1 WHY -->
+<section class="st" id="s1"><div class="wrap">
+  <h2><small>Station 1</small>Why signatures need new foundations</h2>
+  <p class="lead">RSA and elliptic-curve schemes rest on factoring and discrete logarithms. <b>Shor's algorithm</b> solves both efficiently on a large, fault-tolerant quantum computer (a <b>CRQC</b>). Such a machine does not exist today, but migration of PKI takes years, so work starts now.</p>
+  <div class="grid g2" style="margin-bottom:1rem">
+    <div class="card glass r"><span class="tag">KEY EXCHANGE</span><h3>Harvest now, decrypt later</h3>An attacker can record encrypted traffic today and decrypt it once a CRQC exists. Anything that must stay secret for many years is exposed <b>now</b>. That is why hybrid key exchange (a classical plus an ML-KEM share) is already rolling out in browsers and servers.</div>
+    <div class="card glass g"><span class="tag">SIGNATURES</span><h3>Forgery needs a machine, not a recording</h3>A signature cannot be "decrypted later". The danger is that once a CRQC exists, the attacker can <b>forge</b> certificates, firmware or documents for keys still trusted. Long-lived roots, code signing and firmware keys therefore need a plan early.</div>
+  </div>
+  <div class="grid g3">
+    <div class="card glass"><span class="tag">FIPS 203</span><h3>ML-KEM</h3>Module-lattice key encapsulation (from Kyber). Replaces the classical key exchange.</div>
+    <div class="card glass v"><span class="tag">FIPS 204</span><h3>ML-DSA</h3>Module-lattice digital signatures (from Dilithium). The general-purpose workhorse and the algorithm behind this site's certificate.</div>
+    <div class="card glass g"><span class="tag">FIPS 205</span><h3>SLH-DSA</h3>Stateless hash-based signatures (from SPHINCS+). A conservative fallback whose security rests only on hash functions.</div>
+  </div>
+  <div class="hint">Finalised by NIST in August 2024. Next stop: what a lattice actually is.</div>
+</div></section>
+
+<!-- 2 LATTICE -->
+<section class="st" id="s2"><div class="wrap">
+  <h2><small>Station 2</small>The lattice: easy to see, hard to search</h2>
+  <p class="lead">A lattice is every integer combination of a few basis vectors. Below you are given two <b>long, skewed</b> basis vectors (gold and blue). Your task: find a <b>short non-zero vector</b>. Click any dot, or use the buttons to add and remove copies of the basis vectors.</p>
+  <div class="grid" style="grid-template-columns:1.7fr 1fr;align-items:start">
+    <div class="glass" id="latWrap"><canvas id="lat"></canvas></div>
+    <div class="glass card">
+      <div class="stat"><div><span>Your vector</span><b id="lvec">(0, 0)</b></div><div><span>Length</span><b id="llen">0.00</b></div></div>
+      <div class="stat"><div><span>Target</span><b id="ltgt" class="ok">&lt; 1.50</b></div><div><span>Moves</span><b id="lmov">0</b></div></div>
+      <div class="row" style="margin:.4rem 0">
+        <button class="btn" data-l="b1+">+ gold</button><button class="btn" data-l="b1-">&minus; gold</button>
+        <button class="btn" data-l="b2+">+ blue</button><button class="btn" data-l="b2-">&minus; blue</button>
+      </div>
+      <div class="row" style="margin-bottom:.7rem"><button class="btn pri" id="lred">Show reduction</button><button class="btn" id="lnew">New lattice</button></div>
+      <div id="lmsg" style="min-height:4.6em">Dots are lattice points. Here, in two dimensions, your eyes do the search.</div>
+      <div class="hint">Real schemes live in hundreds of dimensions over polynomial rings. ML-DSA works with matrices of ring elements (4x4 up to 8x7 for the three parameter sets, modulus 8380417). No efficient classical or quantum algorithm is known for the underlying Module-LWE / Module-SIS problems. The "Show reduction" button runs the 2D Gauss algorithm; its high-dimensional cousins (LLL, BKZ) become exponentially costly.</div>
+    </div>
+  </div>
+</div></section>
+
+<!-- 3 FAMILIES -->
+<section class="st" id="s3"><div class="wrap">
+  <h2><small>Station 3</small>Two families, two trade-offs</h2>
+  <div class="grid g2" style="margin-bottom:1rem">
+    <div class="card glass v"><span class="tag">ML-DSA // LATTICE</span><h3>Fiat-Shamir with aborts</h3>The signer proves knowledge of a short secret vector, makes the proof non-interactive with a hash (Fiat-Shamir) and <b>rejects and retries</b> any attempt that could leak information about the secret (rejection sampling, hence "aborts"). Three parameter sets: ML-DSA-44, -65, -87. Fast, with keys and signatures of a few kilobytes.</div>
+    <div class="card glass g"><span class="tag">SLH-DSA // HASHES</span><h3>A hypertree of hash chains</h3>Stateless and built only from hash functions: <b>WOTS+</b> one-time signatures sign the layers, <b>FORS</b> few-time signatures sign the message digest, and a <b>hypertree</b> of Merkle trees ties it together. Tiny keys (32 to 64 bytes public), but large signatures. <b>s</b> = small and slow, <b>f</b> = fast and larger.</div>
+  </div>
+  <div class="glass card">
+    <div class="row" style="justify-content:space-between;margin-bottom:.7rem"><div class="row"><button class="btn sel" id="mSig">Signature size</button><button class="btn" id="mPk">Public key size</button></div><span class="hint" style="margin:0">Bytes, logarithmic scale. Classical values are typical, not exact. Gold outline = this site.</span></div>
+    <div class="bars" id="bars"></div>
+  </div>
+</div></section>
+
+<!-- 4 MERKLE -->
+<section class="st" id="s4"><div class="wrap">
+  <h2><small>Station 4</small>The Merkle garden</h2>
+  <p class="lead">Leaves are one-time public keys. Every parent is the hash of its two children, up to a single <b>root</b>. To prove a leaf belongs to the root you only need its <b>authentication path</b>: one sibling hash per level, <b>log2(n)</b> hashes in total. Click a leaf.</p>
+  <div class="glass" style="padding:.3rem .6rem"><svg id="mk" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <div class="grid" style="grid-template-columns:1fr 1.3fr;margin-top:.8rem;align-items:start">
+    <div class="row"><button class="btn pri" id="mVer">Verify path</button><button class="btn" id="mTam">Tamper with leaf</button>
+      <button class="btn" id="m4">4 leaves</button><button class="btn sel" id="m8">8 leaves</button><button class="btn" id="m16">16 leaves</button></div>
+    <div id="vlog">Pick a leaf, then press <b>Verify path</b>. The verifier hashes upward and compares with the published root.</div>
+  </div>
+  <div class="hint">A real SLH-DSA hypertree has trees of height 8 or 9 stacked in many layers; each one-time key is itself a WOTS+ chain. The principle is exactly this picture.</div>
+</div></section>
+
+<!-- 5 PIPELINE -->
+<section class="st" id="s5"><div class="wrap">
+  <h2><small>Station 5</small>The packet pipeline</h2>
+  <p class="lead">A TLS server sends a certificate chain: <b>several public keys and several signatures</b>, plus one signature in CertificateVerify. Drag algorithms into the three slots (or click a slot, then a chip) and watch the first server flight fill the TCP <b>initial congestion window</b> (10 segments, about 14.6 KB).</p>
+  <div class="chips" id="chips"></div>
+  <div class="slots" id="slots"></div>
+  <div class="row" style="margin-bottom:.4rem"><span class="hint" style="margin:0 .4rem 0 0">Presets:</span>
+    <button class="btn" data-p="classic">Classic ECDSA</button><button class="btn" data-p="rsa">RSA-2048</button><button class="btn" data-p="site">This site</button><button class="btn" data-p="dsa65">All ML-DSA-65</button><button class="btn" data-p="slh">All SLH-DSA-128s</button><button class="btn" data-p="slhf">All SLH-DSA-256f</button></div>
+  <div class="grid" style="grid-template-columns:1.5fr 1fr;gap:1rem;align-items:start">
+    <div class="glass card"><div class="stat"><div><span>Server flight</span><b id="ptot">-</b></div><div><span>Segments</span><b id="pseg">-</b></div><div><span>Extra round trips</span><b id="prtt">-</b></div><div><span>QUIC 3x limit</span><b id="pq">-</b></div></div>
+      <div class="brk" id="pbrk"></div><div class="leg" id="pleg"></div><div id="pipe"></div></div>
+    <div class="glass card" style="font-size:.88rem"><h3 style="font-size:1.1rem">What hurts</h3>
+      <p><b>TCP:</b> beyond the initial window the server must wait for ACKs, costing round trips. <b>QUIC:</b> before the client address is validated a server may send only about 3x what it received (a client Initial is at least 1200 bytes). <b>Middleboxes</b> and fragmentation can drop oversized flights. <b>IoT:</b> small devices lack RAM and bandwidth for kilobytes of signatures.</p>
+      <p style="margin-top:.5rem"><b>Being discussed</b> (details still evolving): KEMTLS-style authentication with KEMs, Merkle Tree Certificates, trust anchor negotiation, certificate compression and fewer signatures per chain.</p></div>
+  </div>
+  <div class="hint">Model: ~450 B of non-key data per certificate, ~1.3 KB for the other handshake messages, 1460 B per segment, window doubling per round trip. A rough illustration, not a measurement.</div>
+</div></section>
+
+<!-- 6 QUIZ -->
+<section class="st" id="s6"><div class="wrap" style="max-width:820px">
+  <h2><small>Station 6</small>The quiet quiz</h2>
+  <div class="glass card" id="qz">
+    <div class="prog"><i id="qprog"></i></div>
+    <h3 id="qq" style="font-size:1.35rem"></h3><div id="qo"></div><div id="qexp"></div>
+    <div class="row"><button class="btn pri" id="qnext" style="display:none">Next</button></div>
+  </div>
+  <div class="glass" id="badge">
+    <svg viewBox="0 0 200 200"><defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".5" stop-color="#ffd27a"/><stop offset="1" stop-color="#d98f2b"/></linearGradient></defs>
+      <polygon points="100,8 176,52 176,148 100,192 24,148 24,52" fill="url(#bg1)" stroke="#fff3c9" stroke-width="3"/>
+      <polygon points="100,28 160,62 160,138 100,172 40,138 40,62" fill="#0a1030" stroke="#ffd27a" stroke-width="2"/>
+      <g stroke="#5ef0d0" stroke-width="1.6" fill="none" opacity=".85"><path d="M100 50 L132 70 L132 108 L100 128 L68 108 L68 70 Z"/><path d="M100 50 L100 128 M68 70 L132 108 M132 70 L68 108"/></g>
+      <path d="M78 150 L94 164 L124 130" stroke="#ffd27a" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h3 style="font-size:1.7rem;margin:.4rem 0">Quantum-safe badge earned</h3>
+    <p class="lead" style="margin:0 auto 1rem" id="bscore"></p>
+    <div class="row" style="justify-content:center"><button class="btn" id="qagain">Play again</button><button class="btn pri" data-go="7">Next: this site's trust path &rarr;</button></div>
+  </div>
+</div></section>
+
+<!-- 7 TRUST -->
+<section class="st" id="s7"><div class="wrap">
+  <h2><small>Station 7</small>The trust path of this very page</h2>
+  <p class="lead">You are reading this over a certificate whose public key is <b>ML-DSA-44</b>. It is issued by an <b>ML-DSA-65</b> intermediate, which is in turn signed with <b>RSA</b> (sha384WithRSA) by an RSA root. A hybrid path: post-quantum keys inside, a classical anchor on top, exactly what a migration looks like on the way.</p>
+  <div class="glass" style="padding:.6rem"><svg id="chain" viewBox="0 0 980 250">
+    <defs><linearGradient id="lg1" x1="0" x2="1"><stop offset="0" stop-color="#6cb8ff" stop-opacity=".9"/><stop offset="1" stop-color="#a58bff" stop-opacity=".9"/></linearGradient>
+      <marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5ef0d0"/></marker></defs>
+    <g id="cg"></g></svg></div>
+  <div class="grid g2" style="margin-top:.9rem;align-items:start">
+    <div class="card glass"><span class="tag">CHECK IT YOURSELF</span>
+      <div class="cmd"><code id="cmdT">openssl s_client -connect pqc.apache.stroehmi.work:443 -servername pqc.apache.stroehmi.work</code><button class="btn" id="cpy">Copy</button></div>
+      <p style="margin-top:.7rem">In the output look for <span class="mono ok">Peer signature type: mldsa44</span>. This needs an OpenSSL release with ML-DSA support (3.5 or newer). Use <span class="mono">-showcerts</span> to see the chain; the ML-DSA signatures make it long.</p></div>
+    <div class="card glass v"><span class="tag">GOOD TO KNOW</span>
+      <p>Key exchange and authentication are separate. Many current browsers already offer a hybrid X25519 + ML-KEM-768 key exchange; whether it is used depends on the server. This certificate secures the <b>authentication</b> half. Some clients will not trust an ML-DSA chain yet, so a private test CA is the realistic setup today.</p>
+      <p style="margin-top:.5rem">Thanks for walking the garden.</p></div>
+  </div>
+</div></section>
+
+<div id="foot">
+  <div class="nv"><button class="btn" id="prev">&larr; Back</button></div>
+  <div class="mid" id="fmid"></div>
+  <div class="nv"><button class="btn pri" id="next">Onward &rarr;</button></div>
+</div>
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var TAU=Math.PI*2;
+function el(tag,attrs,txt){var e=document.createElementNS(attrs&&attrs.ns||'http://www.w3.org/1999/xhtml',tag);return e}
+function svg(tag,attrs,parent){var e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function toast(t){var x=$('#toast');x.textContent=t;x.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){x.classList.remove('on')},2200)}
+function rnd(a,b){return a+Math.random()*(b-a)}
+function fmtB(n){return n>=10000?(n/1000).toFixed(1)+' KB':n>=1000?(n/1000).toFixed(2)+' KB':n+' B'}
+
+/* ---------- persistent progress (best effort) ---------- */
+var P={seen:{},badge:0};
+try{var raw=localStorage.getItem('lattice-garden');if(raw)P=Object.assign(P,JSON.parse(raw))}catch(e){}
+function save(){try{localStorage.setItem('lattice-garden',JSON.stringify(P))}catch(e){}}
+
+/* ---------- TLS hint ---------- */
+(function(){
+  var h=location.hostname||'local file',s=location.protocol==='https:';
+  $('#tlsT').innerHTML=s?'<b>TLS</b> '+h+' &middot; ML-DSA cert':'<b>preview</b> '+h+' &middot; not served over TLS';
+  if(!s)$('#tls').classList.add('no');
+  $('#fmid').innerHTML='Served over an ML-DSA certificate &middot; check: <b id="fcmd">openssl s_client -connect pqc.apache.stroehmi.work:443 -servername pqc.apache.stroehmi.work</b> &rarr; "Peer signature type: mldsa44"';
+  $('#fcmd').onclick=function(){go(7)};
+})();
+
+/* ---------- WebGL background (2D fallback) ---------- */
+var mouse={x:.5,y:.5,tx:.5,ty:.5};
+addEventListener('pointermove',function(e){mouse.tx=e.clientX/innerWidth;mouse.ty=1-e.clientY/innerHeight});
+(function(){
+  var cv=$('#bg'),gl=null,dpr=Math.min(devicePixelRatio||1,1.5);
+  try{gl=cv.getContext('webgl',{antialias:false,alpha:false})}catch(e){}
+  function size(){cv.width=Math.floor(innerWidth*dpr*(gl?.75:.5));cv.height=Math.floor(innerHeight*dpr*(gl?.75:.5));if(gl)gl.viewport(0,0,cv.width,cv.height)}
+  size();addEventListener('resize',size);
+  var vs='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  var fs='precision mediump float;uniform vec2 r;uniform float t;uniform vec2 m;'+
+  'float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}'+
+  'void main(){vec2 p=(gl_FragCoord.xy-.5*r)/r.y;vec2 mm=(m-.5)*vec2(r.x/r.y,1.);'+
+  'vec3 c=mix(vec3(.012,.02,.06),vec3(.03,.05,.13),smoothstep(-.6,.7,p.y));'+
+  'float a=sin(p.x*2.2+t*.12+sin(p.y*1.6+t*.09)*1.3)*.5+.5;float b=sin(p.x*1.4-t*.08+p.y*2.6)*.5+.5;'+
+  'c+=vec3(.02,.12,.12)*a*smoothstep(.9,-.5,p.y)*.7+vec3(.09,.04,.16)*b*smoothstep(-.7,.8,p.y)*.7;'+
+  'for(int k=0;k<3;k++){float fk=float(k);float sc=5.+fk*3.2;vec2 q=p*sc+vec2(t*.03*(fk+1.),fk*3.7);'+
+  'q+=vec2(sin(q.y*.6+t*.2),cos(q.x*.5+t*.17))*.18;q=vec2(q.x+q.y*.4,q.y*.92);vec2 f=fract(q)-.5;vec2 id=floor(q);'+
+  'float d=length(f);float tw=.5+.5*sin(t*.8+h(id)*6.28);'+
+  'float dot_=smoothstep(.07+.05*tw,0.,d)*(.55-fk*.14);'+
+  'float ln=(1.-smoothstep(0.,.018,min(abs(f.x),abs(f.y))))*.07;'+
+  'float md=length(p-mm);float glow=exp(-md*md*7.);'+
+  'c+=vec3(.35,.95,.85)*dot_*(.35+glow*1.6)/(1.+fk*.4)+vec3(.45,.5,1.)*ln*(.4+glow*2.);}'+
+  'c*=1.-.35*dot(p,p);gl_FragColor=vec4(c,1.);}';
+  var U={};
+  if(gl){
+    var ok=true;function sh(ty,src){var s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))ok=false;return s}
+    var pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);
+    if(!ok||!gl.getProgramParameter(pr,gl.LINK_STATUS)){gl=null;cv.width=cv.width}
+    else{gl.useProgram(pr);var bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+      var loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+      U.r=gl.getUniformLocation(pr,'r');U.t=gl.getUniformLocation(pr,'t');U.m=gl.getUniformLocation(pr,'m')}
+  }
+  var c2=gl?null:cv.getContext('2d');
+  function frame(ts){
+    var t=ts/1000;mouse.x+=(mouse.tx-mouse.x)*.04;mouse.y+=(mouse.ty-mouse.y)*.04;
+    if(gl){gl.uniform2f(U.r,cv.width,cv.height);gl.uniform1f(U.t,t);gl.uniform2f(U.m,mouse.x,mouse.y);gl.drawArrays(gl.TRIANGLES,0,3)}
+    else if(c2){var w=cv.width,hh=cv.height,g=c2.createLinearGradient(0,0,0,hh);g.addColorStop(0,'#030614');g.addColorStop(1,'#0a1030');c2.fillStyle=g;c2.fillRect(0,0,w,hh);
+      var s=Math.max(26,w/26);c2.fillStyle='rgba(94,240,208,.35)';
+      for(var y=0;y*s<hh+s;y++)for(var x=-2;x*s<w+s;x++){var px=x*s+y*s*.4+(t*4%s),py=y*s*.92;var dx=px/w-mouse.x,dy=1-py/hh-mouse.y;var gl2=Math.exp(-(dx*dx+dy*dy)*12);
+        c2.globalAlpha=.25+gl2*.7;c2.beginPath();c2.arc(px,py,1.2+gl2*2,0,TAU);c2.fill()}c2.globalAlpha=1}
+    requestAnimationFrame(frame)}
+  requestAnimationFrame(frame);
+})();
+
+/* ---------- drifting motes (fx layer) ---------- */
+(function(){
+  var cv=$('#fx'),x=cv.getContext('2d'),W,H,M=[];
+  function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}size();addEventListener('resize',size);
+  for(var i=0;i<46;i++)M.push({x:Math.random(),y:Math.random(),z:rnd(.3,1),s:rnd(.02,.06),p:Math.random()*TAU});
+  function f(ts){x.clearRect(0,0,W,H);var t=ts/1000;
+    for(var i=0;i<M.length;i++){var m=M[i];m.y-=m.s*.0016*m.z;if(m.y<-.05){m.y=1.05;m.x=Math.random()}
+      var px=(m.x+Math.sin(t*.3+m.p)*.012+(mouse.x-.5)*.02*m.z)*W,py=m.y*H,r=1+m.z*2.2;
+      var g=x.createRadialGradient(px,py,0,px,py,r*5);g.addColorStop(0,'rgba(180,255,240,'+(.35*m.z)+')');g.addColorStop(1,'rgba(180,255,240,0)');
+      x.fillStyle=g;x.beginPath();x.arc(px,py,r*5,0,TAU);x.fill()}
+    requestAnimationFrame(f)}
+  requestAnimationFrame(f);
+})();
+
+/* ---------- hero: rotating 3D lattice crystal ---------- */
+(function(){
+  var cv=$('#hero'),x=cv.getContext('2d'),N=4,pts=[];
+  for(var i=-N+1;i<N;i+=2)for(var j=-N+1;j<N;j+=2)for(var k=-N+1;k<N;k+=2)pts.push([i/2,j/2,k/2]);
+  // skewed basis for a crystalline look
+  function f(ts){var t=ts/1000,W=cv.width,H=cv.height;x.clearRect(0,0,W,H);
+    var ay=t*.35,ax=.5+Math.sin(t*.2)*.15,ca=Math.cos(ay),sa=Math.sin(ay),cx=Math.cos(ax),sx=Math.sin(ax),out=[];
+    for(var i=0;i<pts.length;i++){var p=pts[i],X=p[0]+p[1]*.35,Y=p[1],Z=p[2]+p[1]*.15;
+      var x1=X*ca+Z*sa,z1=-X*sa+Z*ca,y1=Y*cx-z1*sx,z2=Y*sx+z1*cx;var s=1/(1+z2*.16);
+      out.push({x:W/2+x1*s*118,y:H/2+y1*s*118,s:s,z:z2,i:i})}
+    x.lineWidth=1.2;
+    // edges between neighbours
+    for(var a=0;a<pts.length;a++)for(var b=a+1;b<pts.length;b++){var dx=pts[a][0]-pts[b][0],dy=pts[a][1]-pts[b][1],dz=pts[a][2]-pts[b][2];
+      if(Math.abs(dx)+Math.abs(dy)+Math.abs(dz)===.5+0&&false)continue;
+      var d=dx*dx+dy*dy+dz*dz;if(d>.26&&d<.27){var A=out[a],B=out[b];x.strokeStyle='rgba(140,170,255,'+(.12+.16*(A.s+B.s-1.4))+')';x.beginPath();x.moveTo(A.x,A.y);x.lineTo(B.x,B.y);x.stroke()}}
+    // the pulsing short vector from the centre-most point
+    var o=out.slice().sort(function(a,b){return a.z-b.z});
+    var c0=out[Math.floor(pts.length/2)],c1=out[Math.floor(pts.length/2)+1],pulse=.5+.5*Math.sin(t*1.6);
+    x.strokeStyle='rgba(255,210,122,'+(.5+.5*pulse)+')';x.lineWidth=2.5;x.shadowColor='#ffd27a';x.shadowBlur=14;x.beginPath();x.moveTo(c0.x,c0.y);x.lineTo(c1.x,c1.y);x.stroke();x.shadowBlur=0;
+    for(var q=0;q<o.length;q++){var p2=o[q],r=2.2+3.2*p2.s*p2.s,g=x.createRadialGradient(p2.x,p2.y,0,p2.x,p2.y,r*3.4);var hot=(p2.i===c0.i||p2.i===c1.i);
+      g.addColorStop(0,hot?'rgba(255,230,170,1)':'rgba(150,255,235,'+(.5+.45*p2.s*.8)+')');g.addColorStop(1,'rgba(94,240,208,0)');x.fillStyle=g;x.beginPath();x.arc(p2.x,p2.y,r*3.4,0,TAU);x.fill()}
+    requestAnimationFrame(f)}
+  requestAnimationFrame(f);
+})();
+
+/* ---------- navigation ---------- */
+var NAMES=['Start','Why','Lattice','Families','Merkle','Packets','Quiz','Trust'],cur=0,inits={};
+(function(){var d=$('#dots');for(var i=0;i<NAMES.length;i++){(function(i){var b=document.createElement('button');b.textContent=i;b.title=NAMES[i];if(i===6)b.className='q';b.onclick=function(){go(i)};d.appendChild(b)})(i)}})();
+function paintDots(){$$('#dots button').forEach(function(b,i){b.classList.toggle('on',i===cur);b.classList.toggle('seen',!!P.seen[i]&&i!==cur);if(i===6)b.classList.toggle('got',!!P.badge)})}
+function go(n){
+  n=Math.max(0,Math.min(NAMES.length-1,n));cur=n;P.seen[n]=1;save();
+  $$('.st').forEach(function(s,i){s.classList.toggle('on',i===n)});
+  paintDots();$('#prev').style.visibility=n?'visible':'hidden';$('#next').style.visibility=n<NAMES.length-1?'visible':'hidden';
+  $('#next').textContent=n===0?'Begin →':'Onward →';
+  if(!inits[n]&&INIT[n]){inits[n]=1;INIT[n]()}if(ENTER[n])ENTER[n]();
+}
+$('#startBtn').onclick=function(){go(1)};$('#prev').onclick=function(){go(cur-1)};$('#next').onclick=function(){go(cur+1)};
+$$('[data-go]').forEach(function(b){b.onclick=function(){go(+b.getAttribute('data-go'))}});
+addEventListener('keydown',function(e){if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.key==='ArrowRight')go(cur+1);else if(e.key==='ArrowLeft')go(cur-1);else if(/^[0-7]$/.test(e.key))go(+e.key)});
+var INIT={},ENTER={};
+
+/* ---------- station 2: lattice ---------- */
+INIT[2]=function(){
+  var cv=$('#lat'),x=cv.getContext('2d'),W,H,S=58,U,V,B1,B2,I=0,J=0,moves=0,lam=1,tgt=1.5,anim=null,solved=false,disp=null,hover=null;
+  function size(){var r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);S=Math.min(W/11,H/7.4)}
+  function len(v){return Math.hypot(v[0],v[1])}
+  function make(){
+    var a=rnd(.9,1.15),ang=rnd(1.05,1.9),b=rnd(1,1.25);U=[a,0];V=[b*Math.cos(ang),b*Math.sin(ang)];
+    var k=2+Math.floor(Math.random()*2),sg=Math.random()<.5?1:-1;
+    B1=[U[0]+k*V[0],U[1]+k*V[1]];B2=[U[0]+(k+1)*V[0],U[1]+(k+1)*V[1]];
+    if(Math.random()<.5){var t=B1;B1=B2;B2=t}
+    lam=1e9;for(var i=-4;i<=4;i++)for(var j=-4;j<=4;j++){if(!i&&!j)continue;var l=len([i*U[0]+j*V[0],i*U[1]+j*V[1]]);if(l<lam)lam=l}
+    tgt=Math.max(1.5,lam*1.12);I=0;J=0;moves=0;solved=false;disp=null;
+    $('#ltgt').textContent='< '+tgt.toFixed(2);$('#lmsg').textContent='Dots are lattice points. Here, in two dimensions, your eyes do the search.';upd()}
+  function vec(){return [I*B1[0]+J*B2[0],I*B1[1]+J*B2[1]]}
+  function upd(){var v=vec(),l=len(v);$('#lvec').textContent='('+v[0].toFixed(2)+', '+v[1].toFixed(2)+')';$('#llen').textContent=l.toFixed(2);
+    $('#lmov').textContent=moves;var good=(I||J)&&l<tgt;$('#llen').className=(I||J)?(good?'ok':'warn'):'';
+    if(good&&!solved){solved=true;$('#lmsg').innerHTML='<b class="ok">Found it.</b> A vector of length '+l.toFixed(2)+' (the true minimum is '+lam.toFixed(2)+'). In 2D that took a moment. In several hundred dimensions, no known method finds such a vector in feasible time, which is what the signature scheme leans on.'}}
+  function toXY(v){return [W/2+v[0]*S,H/2-v[1]*S]}
+  function arrow(v,col,w,o){var a=toXY(o||[0,0]),b=toXY([v[0]+(o?o[0]:0),v[1]+(o?o[1]:0)]);x.strokeStyle=col;x.fillStyle=col;x.lineWidth=w;x.shadowColor=col;x.shadowBlur=12;
+    x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke();var an=Math.atan2(b[1]-a[1],b[0]-a[0]);x.beginPath();x.moveTo(b[0],b[1]);x.lineTo(b[0]-10*Math.cos(an-.4),b[1]-10*Math.sin(an-.4));x.lineTo(b[0]-10*Math.cos(an+.4),b[1]-10*Math.sin(an+.4));x.closePath();x.fill();x.shadowBlur=0}
+  function draw(ts){
+    if(!$('#s2').classList.contains('on')){requestAnimationFrame(draw);return}
+    var t=ts/1000;x.clearRect(0,0,W,H);
+    var bg=x.createRadialGradient(W/2,H/2,10,W/2,H/2,W*.6);bg.addColorStop(0,'rgba(30,44,100,.35)');bg.addColorStop(1,'rgba(5,8,22,.2)');x.fillStyle=bg;x.fillRect(0,0,W,H);
+    var bu=disp?disp[0]:B1,bv=disp?disp[1]:B2;
+    // fundamental parallelogram of the basis shown
+    x.fillStyle='rgba(165,139,255,.07)';x.beginPath();var p0=toXY([0,0]),p1=toXY(bu),p2=toXY([bu[0]+bv[0],bu[1]+bv[1]]),p3=toXY(bv);x.moveTo(p0[0],p0[1]);x.lineTo(p1[0],p1[1]);x.lineTo(p2[0],p2[1]);x.lineTo(p3[0],p3[1]);x.fill();
+    // lattice points (from good basis U,V)
+    var vv=vec(),lp=[];
+    for(var i=-9;i<=9;i++)for(var j=-9;j<=9;j++){var q=[i*U[0]+j*V[0],i*U[1]+j*V[1]],s=toXY(q);if(s[0]<-6||s[0]>W+6||s[1]<-6||s[1]>H+6)continue;
+      var org=!i&&!j,sel=Math.abs(q[0]-vv[0])<1e-6&&Math.abs(q[1]-vv[1])<1e-6;
+      var hov=hover&&Math.hypot(s[0]-hover[0],s[1]-hover[1])<12;var r=org?6:sel?6.5:hov?5:3.1;
+      var g=x.createRadialGradient(s[0],s[1],0,s[0],s[1],r*3);var col=org?'255,210,122':sel?'94,240,208':'150,180,255';g.addColorStop(0,'rgba('+col+','+(org||sel?1:.75+.15*Math.sin(t*1.3+i*.7+j))+')');g.addColorStop(1,'rgba('+col+',0)');
+      x.fillStyle=g;x.beginPath();x.arc(s[0],s[1],r*3,0,TAU);x.fill()}
+    arrow(bu,'#ffd27a',2.4);arrow(bv,'#6cb8ff',2.4);
+    if(I||J){var ok=len(vv)<tgt;arrow(vv,ok?'#5ef0d0':'#ff7a9c',3.2)}
+    // target circle
+    x.strokeStyle='rgba(94,240,208,.4)';x.setLineDash([5,6]);x.lineWidth=1.3;x.beginPath();x.arc(W/2,H/2,tgt*S,0,TAU);x.stroke();x.setLineDash([]);
+    x.fillStyle='rgba(94,240,208,.8)';x.font='11px ui-monospace,Menlo,monospace';x.fillText('target radius',W/2+tgt*S*.72+4,H/2-tgt*S*.72-4);
+    requestAnimationFrame(draw)}
+  function pick(e){var r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+    var wx=(mx-W/2)/S,wy=-(my-H/2)/S,det=B1[0]*B2[1]-B1[1]*B2[0];
+    var ci=(wx*B2[1]-wy*B2[0])/det,cj=(B1[0]*wy-B1[1]*wx)/det;I=Math.round(ci);J=Math.round(cj);moves++;disp=null;upd()}
+  cv.addEventListener('pointerdown',pick);cv.addEventListener('pointermove',function(e){var r=cv.getBoundingClientRect();hover=[e.clientX-r.left,e.clientY-r.top]});cv.addEventListener('pointerleave',function(){hover=null});
+  $$('[data-l]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-l');if(k==='b1+')I++;if(k==='b1-')I--;if(k==='b2+')J++;if(k==='b2-')J--;moves++;disp=null;upd()}});
+  $('#lnew').onclick=make;
+  $('#lred').onclick=function(){ // animated Gauss reduction
+    if(anim)return;var a=B1.slice(),b=B2.slice(),steps=[[a.slice(),b.slice()]];
+    for(var n=0;n<20;n++){if(len(a)>len(b)){var t=a;a=b;b=t}var m=Math.round((a[0]*b[0]+a[1]*b[1])/(a[0]*a[0]+a[1]*a[1]));if(!m)break;b=[b[0]-m*a[0],b[1]-m*a[1]];steps.push([a.slice(),b.slice()])}
+    if(len(a)>len(b)){var t2=a;a=b;b=t2}steps.push([a.slice(),b.slice()]);
+    var k=0;$('#lmsg').innerHTML='Gauss reduction: repeatedly subtract the best multiple of the shorter vector from the longer one. '+(steps.length-1)+' steps to a short, nearly orthogonal basis.';
+    anim=setInterval(function(){disp=steps[k++];if(k>=steps.length){clearInterval(anim);anim=null;I=0;J=0;
+      // set player's vector to shortest reduced vector via coefficients
+      var det=B1[0]*B2[1]-B1[1]*B2[0],s=len(a)<len(b)?a:b;I=Math.round((s[0]*B2[1]-s[1]*B2[0])/det);J=Math.round((B1[0]*s[1]-B1[1]*s[0])/det);upd()}},800)};
+  size();addEventListener('resize',size);make();requestAnimationFrame(draw);
+};
+ENTER[2]=function(){};
+
+/* ---------- station 3: families bars ---------- */
+INIT[3]=function(){
+  var D=[['c','ECDSA P-256',72,65],['c','RSA-2048',256,256],['m','ML-DSA-44',2420,1312],['m','ML-DSA-65',3309,1952],['m','ML-DSA-87',4627,2592],
+    ['s','SLH-DSA-128s',7856,32],['s','SLH-DSA-128f',17088,32],['s','SLH-DSA-192s',16224,48],['s','SLH-DSA-192f',35664,48],['s','SLH-DSA-256s',29792,64],['s','SLH-DSA-256f',49856,64]];
+  var mode=2,box=$('#bars'),rows=[];
+  D.forEach(function(d){var r=document.createElement('div');r.className='bar '+d[0]+((d[1]==='ML-DSA-44')?' me':'');
+    r.innerHTML='<span class="n">'+d[1]+'</span><span class="tr"><span class="fl" style="display:block"></span></span><span class="v"></span>';box.appendChild(r);rows.push(r)});
+  function paint(){var mx=Math.log(60000),mn=Math.log(20);rows.forEach(function(r,i){var v=D[i][mode];r.querySelector('.fl').style.width=(100*(Math.log(v)-mn)/(mx-mn)).toFixed(1)+'%';r.querySelector('.v').textContent=(mode===2?'~':'')+(mode===2&&i<2?'':'')+fmtB(v)})}
+  $('#mSig').onclick=function(){mode=2;$('#mSig').classList.add('sel');$('#mPk').classList.remove('sel');paint()};
+  $('#mPk').onclick=function(){mode=3;$('#mPk').classList.add('sel');$('#mSig').classList.remove('sel');paint()};
+  paint();
+};
+ENTER[3]=function(){var f=$$('#bars .fl');f.forEach(function(e){var w=e.style.width;e.style.width='0';setTimeout(function(){e.style.width=w},60)})};
+
+/* ---------- station 4: merkle ---------- */
+INIT[4]=function(){
+  var n=8,sel=-1,tam=false,tree,svgE=$('#mk'),tk=0;
+  function H(s){var h1=0xdeadbeef,h2=0x41c6ce57;for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+    h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);return ((h1>>>0).toString(16)+'00000000').slice(0,6)}
+  function build(){tree=[];var L=[];for(var i=0;i<n;i++)L.push(H('wots-pk-'+i));tree.push(L);
+    while(tree[tree.length-1].length>1){var p=tree[tree.length-1],q=[];for(var i=0;i<p.length;i+=2)q.push(H(p[i]+'|'+p[i+1]));tree.push(q)}}
+  var lv=function(){return tree.length};
+  function pos(l,k){var h=lv()-1,x=800*((k+.5)*Math.pow(2,l))/n,y=h?(40+(h-l)*(300/h)):200;return [x,y]}
+  function path(){var p=[];if(sel<0)return p;for(var l=0;l<lv()-1;l++){var k=sel>>l;p.push({l:l,k:k,sib:k^1})}return p}
+  function draw(){
+    svgE.innerHTML='';var pth=path(),onP={},sb={};pth.forEach(function(s){onP[s.l+'_'+s.k]=1;sb[s.l+'_'+s.sib]=1});if(sel>=0)onP[(lv()-1)+'_0']=1;
+    for(var l=1;l<lv();l++)for(var k=0;k<tree[l].length;k++){var a=pos(l,k);for(var c=0;c<2;c++){var b=pos(l-1,2*k+c),hot=onP[l+'_'+k]&&onP[(l-1)+'_'+(2*k+c)];
+      svg('path',{d:'M'+a[0]+' '+(a[1]+13)+' C'+a[0]+' '+((a[1]+b[1])/2)+' '+b[0]+' '+((a[1]+b[1])/2)+' '+b[0]+' '+(b[1]-13),'class':'e',style:hot?'stroke:#5ef0d0;stroke-width:2.4':''},svgE)}}
+    for(var l=0;l<lv();l++)for(var k=0;k<tree[l].length;k++){var p=pos(l,k),key=l+'_'+k,g=svg('g',{'class':'nd'+(l===0?' lf':''),id:'n'+key},svgE);
+      var isP=onP[key],isS=sb[key],root=l===lv()-1;var fill=isS?'rgba(255,210,122,.25)':isP?'rgba(94,240,208,.25)':root?'rgba(165,139,255,.22)':'rgba(20,28,64,.8)';
+      var st=isS?'#ffd27a':isP?'#5ef0d0':root?'#a58bff':'rgba(160,180,255,.3)';
+      var w=l===0?Math.min(70,800/n-8):66,r=svg('rect',{x:p[0]-w/2,y:p[1]-13,width:w,height:26,rx:8,fill:fill,stroke:st,'stroke-width':isP||isS||(sel===k&&l===0)?2:1},g);
+      if(isP||isS)r.style.filter='drop-shadow(0 0 7px '+st+')';
+      var tx=svg('text',{x:p[0],y:p[1]+4},g);tx.textContent=(l===0&&tam&&sel===k)?'ffffff':tree[l][k];
+      if(l===0){var lb=svg('text',{x:p[0],y:p[1]+30,'class':'lab'},g);lb.textContent='key '+k;
+        g.addEventListener('click',(function(k){return function(){sel=k;tk++;$('#vlog').innerHTML='Leaf <b>'+k+'</b> selected. Its authentication path needs <b class="warn">'+(lv()-1)+'</b> sibling hashes (log2 '+n+' = '+(lv()-1)+') instead of the other '+(n-1)+' leaves.';draw()}})(k))}
+      if(root){var rl=svg('text',{x:p[0],y:p[1]-20,'class':'lab'},g);rl.textContent='root (public key)'}}
+  }
+  function verify(){
+    if(sel<0){$('#vlog').textContent='Click a leaf first.';return}
+    var my=++tk,pth=path(),cur=(tam?'ffffff':tree[0][sel]),out=['Leaf '+sel+(tam?' (tampered): ':': ')+cur],i=0;
+    function step(){if(my!==tk)return;var s=pth[i];
+      if(!s){var ok=cur===tree[lv()-1][0];out.push('computed root '+cur+' vs published '+tree[lv()-1][0]+' &rarr; '+(ok?'<b class="ok">valid</b>':'<b class="bad">mismatch, rejected</b>'));$('#vlog').innerHTML=out.join('<br>');
+        if(ok){var r=$('#n'+(lv()-1)+'_0 rect');if(r)r.setAttribute('stroke-width',3)}return}
+      var sib=tree[s.l][s.sib],nx=(s.k%2===0)?H(cur+'|'+sib):H(sib+'|'+cur);out.push('level '+s.l+': H('+(s.k%2===0?cur+' | '+sib:sib+' | '+cur)+') = '+nx);cur=nx;i++;$('#vlog').innerHTML=out.join('<br>');setTimeout(step,650)}
+    $('#vlog').innerHTML=out[0];setTimeout(step,500)}
+  function setN(v){n=v;sel=-1;tam=false;tk++;build();$$('#m4,#m8,#m16').forEach(function(b){b.classList.remove('sel')});$('#m'+v).classList.add('sel');draw();$('#vlog').innerHTML='Pick a leaf, then press <b>Verify path</b>.'}
+  $('#mVer').onclick=verify;$('#mTam').onclick=function(){tam=!tam;$('#mTam').classList.toggle('sel',tam);draw();if(sel>=0)verify()};
+  $('#m4').onclick=function(){setN(4)};$('#m8').onclick=function(){setN(8)};$('#m16').onclick=function(){setN(16)};
+  build();draw();
+};
+
+/* ---------- station 5: packet pipeline ---------- */
+INIT[5]=function(){
+  var A={'ECDSA P-256':{pk:65,sig:72,f:'c'},'RSA-2048':{pk:270,sig:256,f:'c'},'ML-DSA-44':{pk:1312,sig:2420,f:'m'},'ML-DSA-65':{pk:1952,sig:3309,f:'m'},'ML-DSA-87':{pk:2592,sig:4627,f:'m'},
+    'SLH-DSA-128s':{pk:32,sig:7856,f:'s'},'SLH-DSA-128f':{pk:32,sig:17088,f:'s'},'SLH-DSA-256f':{pk:64,sig:49856,f:'s'}};
+  var slots=[{k:'leaf',t:'Leaf key (server)',v:'ML-DSA-44'},{k:'ca',t:'Issuing CA key',v:'ML-DSA-65'},{k:'root',t:'Root key (signs CA)',v:'RSA-2048'}],act=0;
+  var PRE={classic:['ECDSA P-256','ECDSA P-256','ECDSA P-256'],rsa:['RSA-2048','RSA-2048','RSA-2048'],site:['ML-DSA-44','ML-DSA-65','RSA-2048'],dsa65:['ML-DSA-65','ML-DSA-65','ML-DSA-65'],slh:['SLH-DSA-128s','SLH-DSA-128s','SLH-DSA-128s'],slhf:['SLH-DSA-256f','SLH-DSA-256f','SLH-DSA-256f']};
+  var OH=450,OTHER=1300,MSS=1460,COL={leaf:'#6cb8ff',ca:'#a58bff',cv:'#ffd27a',oh:'#4a5686',ot:'#2c3566'};
+  var ch=$('#chips'),sl=$('#slots');
+  Object.keys(A).forEach(function(k){var c=document.createElement('div');c.className='chip '+A[k].f;c.textContent=k;c.draggable=true;
+    c.addEventListener('dragstart',function(e){e.dataTransfer.setData('text/plain',k)});c.onclick=function(){slots[act].v=k;act=(act+1)%3;paint()};ch.appendChild(c)});
+  function paintSlots(){sl.innerHTML='';slots.forEach(function(s,i){var d=document.createElement('div');d.className='slot'+(i===act?' act':'');d.innerHTML='<span>'+s.t+'</span><b>'+s.v+'</b>';
+    d.onclick=function(){act=i;paintSlots()};d.addEventListener('dragover',function(e){e.preventDefault();d.classList.add('hov')});d.addEventListener('dragleave',function(){d.classList.remove('hov')});
+    d.addEventListener('drop',function(e){e.preventDefault();var k=e.dataTransfer.getData('text/plain');if(A[k]){s.v=k;act=i}paint()});sl.appendChild(d)})}
+  function paint(){paintSlots();
+    var L=A[slots[0].v],C=A[slots[1].v],R=A[slots[2].v];
+    var parts=[['Leaf cert: key + CA signature',OH+L.pk+C.sig,COL.leaf],['CA cert: key + root signature',OH+C.pk+R.sig,COL.ca],['CertificateVerify signature',L.sig,COL.cv],['Other handshake data',OTHER,COL.ot]];
+    var tot=parts.reduce(function(a,p){return a+p[1]},0),seg=Math.ceil(tot/MSS);
+    var cw=10,left=seg,rounds=[],tcum=0;while(left>0){var s=Math.min(cw,left);rounds.push(s);left-=s;cw*=2}
+    $('#ptot').textContent=fmtB(tot);$('#pseg').textContent=seg;$('#pseg').className=seg>10?'warn':'ok';
+    $('#prtt').textContent=rounds.length-1;$('#prtt').className=rounds.length>1?(rounds.length>2?'bad':'warn'):'ok';
+    $('#pq').textContent=tot>3600?'exceeds ('+(tot/3600).toFixed(1)+'x)':'fits';$('#pq').className=tot>3600?'bad':'ok';
+    $('#pbrk').innerHTML=parts.map(function(p){return '<i style="width:'+(100*p[1]/tot).toFixed(2)+'%;background:'+p[2]+'"></i>'}).join('');
+    $('#pleg').innerHTML=parts.map(function(p){return '<span><i style="background:'+p[2]+'"></i>'+p[0]+' '+fmtB(p[1])+'</span>'}).join('');
+    var pipe=$('#pipe');pipe.innerHTML='';var shown=0,maxShow=Math.min(seg,150),d=0;
+    rounds.forEach(function(cnt,ri){var lab=document.createElement('div');lab.className='rnd';lab.style.animation='segin .4s forwards';lab.style.animationDelay=(d*14)+'ms';lab.style.opacity=0;
+      lab.textContent=ri===0?'Round trip 0: initial window (10 segments)':'Wait for ACK: +1 RTT, window now '+(10*Math.pow(2,ri))+' segments';pipe.appendChild(lab);
+      for(var i=0;i<cnt&&shown<maxShow;i++,shown++,d++){var g=document.createElement('div');g.className='seg';g.style.animationDelay=(d*14)+'ms';
+        g.style.background=ri===0?'linear-gradient(135deg,#5ef0d0,#6cb8ff)':ri===1?'linear-gradient(135deg,#ffd27a,#ff9d5c)':'linear-gradient(135deg,#ff7a9c,#c0405f)';pipe.appendChild(g)}});
+    if(seg>maxShow){var m=document.createElement('div');m.className='rnd';m.textContent='... and '+(seg-maxShow)+' more segments';pipe.appendChild(m)}
+    pipe.style.maxHeight='22vh';pipe.style.overflow='auto'}
+  $$('[data-p]').forEach(function(b){b.onclick=function(){var p=PRE[b.getAttribute('data-p')];for(var i=0;i<3;i++)slots[i].v=p[i];paint()}});
+  paint();
+};
+
+/* ---------- station 6: quiz ---------- */
+INIT[6]=function(){
+  var Q=[
+   ['What is the main threat Shor\'s algorithm poses?',['It breaks symmetric ciphers such as AES-256','It efficiently solves factoring and discrete logarithms, breaking RSA and ECDSA','It makes SHA-256 collisions easy','It speeds up every program equally'],1,'Shor\'s algorithm targets the number-theoretic problems behind RSA and elliptic curves. Symmetric ciphers and hashes are only weakened modestly (Grover), which larger sizes absorb.'],
+   ['Which NIST standard is the lattice-based signature scheme?',['FIPS 203 (ML-KEM)','FIPS 204 (ML-DSA)','FIPS 205 (SLH-DSA)','FIPS 140'],1,'FIPS 204 is ML-DSA (Dilithium). FIPS 203 is the KEM and FIPS 205 is the hash-based signature.'],
+   ['Why does "harvest now, decrypt later" mainly concern key exchange rather than signatures?',['Signatures are never used on the internet','Recorded traffic can be decrypted later, but a signature must be forged at the moment it is checked','Signatures are quantum-proof already','Because ML-DSA is slower'],1,'Confidentiality of old traffic can be broken retroactively. A forged signature only helps an attacker once a CRQC exists, which is why hybrid key exchange is deployed first.'],
+   ['What makes SLH-DSA conservative?',['It relies on lattices','It relies only on the security of hash functions','It needs a stateful counter','It has tiny signatures'],1,'SLH-DSA is stateless and rests only on hash functions. Its price is signature size (about 7.8 KB up to about 49.8 KB).'],
+   ['In a Merkle tree with 1024 leaves, how many hashes are in an authentication path?',['1024','512','10','2'],2,'log2(1024) = 10 sibling hashes, one per level.'],
+   ['Which is the biggest practical problem of PQ signatures in a TLS handshake?',['They cannot be verified','Chains carry several large keys and signatures, exceeding the initial congestion window and QUIC amplification limits','They need a new TCP version','Browsers cannot display them'],1,'Several kilobytes per signature and key add up quickly: extra round trips, amplification limits and fragmentation issues.']];
+  var qi=0,score=0,done=false;
+  function show(){$('#qprog').style.width=(100*qi/Q.length)+'%';var q=Q[qi];$('#qq').textContent=(qi+1)+'. '+q[0];$('#qexp').textContent='';$('#qnext').style.display='none';var o=$('#qo');o.innerHTML='';
+    q[1].forEach(function(t,i){var b=document.createElement('button');b.className='opt';b.textContent=t;b.onclick=function(){
+      $$('.opt',o).forEach(function(x,j){x.disabled=true;if(j===q[2])x.classList.add('right')});if(i===q[2])score++;else b.classList.add('wrong');
+      $('#qexp').textContent=q[3];$('#qnext').style.display='';$('#qnext').textContent=qi===Q.length-1?'Finish':'Next'};o.appendChild(b)})}
+  function fin(){$('#qz').style.display='none';var b=$('#badge');b.style.display='block';$('#qprog').style.width='100%';
+    if(score>=5){P.badge=1;save();paintDots();$('#bscore').textContent='You answered '+score+' of '+Q.length+' correctly. You now know why signatures are migrating, how lattices and Merkle trees carry the load, and what it costs on the wire.';$('#badge svg').style.display=''}
+    else{$('#badge svg').style.display='none';$('#bscore').textContent='You answered '+score+' of '+Q.length+'. The badge needs 5. The stations above hold every answer; wander back and try again.'}}
+  $('#qnext').onclick=function(){if(qi<Q.length-1){qi++;show()}else fin()};
+  $('#qagain').onclick=function(){qi=0;score=0;$('#badge').style.display='none';$('#qz').style.display='';show()};
+  show();
+};
+ENTER[6]=function(){if(P.badge&&!inits.bd){inits.bd=1;toast('You already hold the quantum-safe badge')}};
+
+/* ---------- station 7: trust chain ---------- */
+INIT[7]=function(){
+  var g=$('#cg'),N=[['RSA root CA','sha384WithRSA signature','#6cb8ff',20],['Stroehmi ML-DSA Test CA G3','ML-DSA-65 key (issuing CA)','#a58bff',370],['pqc.apache.stroehmi.work','ML-DSA-44 key (leaf)','#5ef0d0',720]];
+  N.forEach(function(n,i){var x=n[3];svg('rect',{x:x,y:60,width:240,height:110,rx:16,fill:'rgba(14,20,48,.85)',stroke:n[2],'stroke-width':2,style:'filter:drop-shadow(0 0 12px '+n[2]+')'},g);
+    var t=svg('text',{x:x+120,y:100,'text-anchor':'middle','font-size':15,'font-weight':600},g);t.textContent=n[0];
+    var u=svg('text',{x:x+120,y:128,'text-anchor':'middle','font-size':12.5,fill:'#aab',style:'fill:rgba(232,238,252,.62)'},g);u.textContent=n[1];
+    var k=svg('text',{x:x+120,y:152,'text-anchor':'middle','font-size':11,style:'fill:'+n[2]},g);k.textContent=['classical trust anchor','post-quantum signer','post-quantum identity'][i];
+    if(i<2){var a=svg('path',{d:'M'+(x+246)+' 115 L'+(x+346)+' 115','stroke':'#5ef0d0','stroke-width':2.4,'marker-end':'url(#ar)','stroke-dasharray':'6 6'},g);a.innerHTML='<animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.4s" repeatCount="indefinite"/>';
+      var l=svg('text',{x:x+296,y:104,'text-anchor':'middle','font-size':11,style:'fill:#5ef0d0'},g);l.textContent=i?'signs':'signs'}});
+  var s=svg('text',{x:490,y:218,'text-anchor':'middle','font-size':12.5,style:'fill:rgba(232,238,252,.5)'},g);s.textContent='Hybrid path: a classical anchor on top, post-quantum keys below. The TLS handshake signature uses the leaf key (ML-DSA-44).';
+  $('#cpy').onclick=function(){var t=$('#cmdT').textContent;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast('Command copied')},function(){toast('Select the command and copy it')})}else toast('Select the command and copy it')};
+};
+
+paintDots();var __m=/[#?]s=(\d)/.exec(location.href);if(__m)document.body.className='fast';go(__m?+__m[1]:0);
+window.__garden={go:go};
+})();
+</script>
+</body>
+</html>
