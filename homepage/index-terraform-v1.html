@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="TERRAFORM // GENESIS - a barren planet terraformed one certificate at a time: plan, apply, serve, renew. DigiCert Trust Lifecycle Manager with Terraform.">
+<title>TERRAFORM // GENESIS</title>
+<!--
+  TERRAFORM // GENESIS
+  Single-file demo page for TLM + Terraform. No external requests: system fonts,
+  procedural planet on a 2D canvas, no images, no network calls.
+  Served as a static file (Terraform copies it with file(), not templatefile()).
+  The certificate card is a simulation; the real proof is the padlock badge,
+  which reads location.protocol / location.host.
+  Debug: append ?debug to the URL (window.__tf).
+-->
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#e8f1ff;--dim:rgba(232,241,255,.55);--faint:rgba(232,241,255,.22);
+  --life:#5dfc9b;--lifed:rgba(93,252,155,.6);--sea:#3fd0ff;--amb:#ffb648;--rep:#ff5fd2;--red:#ff4060;
+  --panel:rgba(6,10,22,.62);--line:rgba(120,170,255,.18);
+  --mono:ui-monospace,'SF Mono','Cascadia Mono','Segoe UI Mono',Menlo,Consolas,'Liberation Mono','Courier New',monospace;
+  --disp:'Arial Black','Helvetica Neue',Helvetica,Arial,system-ui,sans-serif;
+}
+html,body{height:100%;overflow:hidden;background:#02030a;color:var(--ink);font-family:var(--mono);-webkit-font-smoothing:antialiased}
+#cv{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0}
+.ui{position:fixed;z-index:5;pointer-events:none}
+.ui *{pointer-events:auto}
+
+/* top bar */
+#bar{top:0;left:0;right:0;display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;
+  padding:calc(.9rem + env(safe-area-inset-top)) max(1.1rem,env(safe-area-inset-right)) 0 max(1.1rem,env(safe-area-inset-left))}
+.brand{display:flex;flex-direction:column;gap:.35rem;min-width:0}
+.brand h1{font-family:var(--disp);font-weight:900;font-size:clamp(1.25rem,2.6vw,2.2rem);letter-spacing:.06em;line-height:1;
+  background:linear-gradient(90deg,#fff 0%,#bff7d6 45%,#7fe0ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 18px rgba(93,252,155,.25));white-space:nowrap}
+.brand h1 i{font-style:normal;color:transparent;-webkit-text-stroke:1px rgba(232,241,255,.5)}
+.brand .sub{font-size:clamp(.6rem,.85vw,.74rem);letter-spacing:.28em;color:var(--dim);text-transform:uppercase;white-space:nowrap}
+.brand .sub b{color:var(--life);font-weight:400}
+.right{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;justify-content:flex-end}
+.tls{display:inline-flex;align-items:center;gap:.5em;padding:.32em .7em;border:1px solid currentColor;border-radius:4px;font-size:.7rem;letter-spacing:.12em;
+  background:rgba(0,0,0,.45);max-width:min(60vw,460px);overflow:hidden;white-space:nowrap}
+.tls svg{width:1em;height:1em;flex:none}
+.tls .h{color:rgba(255,255,255,.78);overflow:hidden;text-overflow:ellipsis}
+.tls.ok{color:var(--life);text-shadow:0 0 8px rgba(93,252,155,.55)}
+.tls.bad{color:var(--red);text-shadow:0 0 8px rgba(255,64,96,.55)}
+.tls.loc{color:var(--amb)}
+.tls .open{display:none}.tls.bad .shut,.tls.loc .shut{display:none}.tls.bad .open,.tls.loc .open{display:inline}
+.btn{font:inherit;font-size:.68rem;letter-spacing:.14em;color:var(--dim);background:rgba(0,0,0,.45);border:1px solid var(--line);
+  padding:.36em .75em;border-radius:4px;cursor:pointer;white-space:nowrap}
+.btn:hover,.btn:focus-visible{color:var(--ink);border-color:rgba(232,241,255,.5);outline:none}
+.btn.on{color:var(--amb);border-color:var(--amb)}
+
+/* phase rail */
+#rail{top:calc(4.9rem + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.35rem;font-size:.68rem;letter-spacing:.2em}
+#rail span{padding:.32em .7em;border:1px solid var(--line);border-radius:999px;color:var(--faint);transition:all .35s;white-space:nowrap}
+#rail em{color:var(--faint);font-style:normal}
+#rail span.on{color:#02030a;font-weight:700}
+#rail span[data-p=plan].on{background:var(--amb);border-color:var(--amb);box-shadow:0 0 18px rgba(255,182,72,.55)}
+#rail span[data-p=apply].on{background:var(--sea);border-color:var(--sea);box-shadow:0 0 18px rgba(63,208,255,.55)}
+#rail span[data-p=serve].on{background:var(--life);border-color:var(--life);box-shadow:0 0 18px rgba(93,252,155,.5)}
+#rail span[data-p=renew].on{background:var(--rep);border-color:var(--rep);box-shadow:0 0 18px rgba(255,95,210,.55)}
+
+/* panels */
+.pnl{background:var(--panel);border:1px solid var(--line);border-radius:10px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  box-shadow:0 10px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.04)}
+.pnl h2{font-size:.62rem;font-weight:400;letter-spacing:.26em;color:var(--dim);padding:.7rem .9rem .5rem;border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;gap:.6rem;text-transform:uppercase}
+.pnl h2 b{font-weight:400;color:var(--faint)}
+
+#state{left:max(1.1rem,env(safe-area-inset-left));top:50%;transform:translateY(-50%);width:clamp(250px,22vw,310px)}
+#state ul{list-style:none;padding:.5rem 0 .6rem}
+#state li{display:flex;align-items:center;gap:.6rem;padding:.26rem .9rem;font-size:.7rem;color:var(--faint);transition:color .3s,background .3s;white-space:nowrap}
+#state li .st{width:2.3em;text-align:center;font-weight:700;flex:none}
+#state li.in{color:rgba(232,241,255,.86)}#state li.in .st{color:var(--life)}
+#state li.add{color:#fff;background:linear-gradient(90deg,rgba(63,208,255,.18),transparent)}#state li.add .st{color:var(--sea)}
+#state li.rep{color:#fff;background:linear-gradient(90deg,rgba(255,95,210,.16),transparent)}#state li.rep .st{color:var(--rep)}
+#state li.pl .st{color:var(--amb)}#state li.pl{color:rgba(255,226,180,.9)}
+#state .foot{border-top:1px solid var(--line);padding:.55rem .9rem .7rem;font-size:.62rem;letter-spacing:.16em;color:var(--dim);display:flex;justify-content:space-between}
+#state .foot b{color:var(--ink);font-weight:400}
+
+#cert{right:max(1.1rem,env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:clamp(260px,23vw,330px)}
+#cert dl{display:grid;grid-template-columns:auto 1fr;gap:.42rem .8rem;padding:.75rem .9rem .4rem;font-size:.7rem}
+#cert dt{color:var(--faint);letter-spacing:.14em;font-size:.6rem;padding-top:.12em}
+#cert dd{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cert dd.ser{font-size:.64rem;color:var(--sea);transition:color .6s}
+#cert dd.ser.fresh{color:#fff;text-shadow:0 0 10px var(--sea)}
+.life{padding:.3rem .9rem .8rem}
+.life .lbl{display:flex;justify-content:space-between;font-size:.6rem;letter-spacing:.16em;color:var(--dim);margin-bottom:1.25rem}
+.life .lbl b{color:var(--ink);font-weight:400}
+.track{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.06);overflow:visible}
+.track .fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,var(--life),#b8ff6a);box-shadow:0 0 12px rgba(93,252,155,.5);width:0}
+.track .zone{position:absolute;left:70%;right:0;top:0;bottom:0;border-radius:0 4px 4px 0;
+  background:repeating-linear-gradient(135deg,rgba(255,182,72,.28) 0 4px,transparent 4px 8px)}
+.track .mark{position:absolute;left:70%;top:-5px;bottom:-5px;width:2px;background:var(--amb);box-shadow:0 0 8px var(--amb)}
+.track .mark::after{content:'renew_at 70%';position:absolute;top:-1.35em;left:50%;transform:translateX(-50%);font-size:.55rem;color:var(--amb);letter-spacing:.1em;white-space:nowrap}
+.life .ticks{display:flex;justify-content:space-between;font-size:.55rem;color:var(--faint);margin-top:.35rem;letter-spacing:.1em}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}
+.stats div{padding:.6rem .3rem .7rem;text-align:center;border-right:1px solid var(--line)}
+.stats div:last-child{border-right:0}
+.stats b{display:block;font-family:var(--disp);font-size:1.15rem;color:var(--ink);line-height:1.1}
+.stats b.z{color:var(--life)}
+.stats span{font-size:.5rem;letter-spacing:.16em;color:var(--faint);text-transform:uppercase}
+.sim{font-size:.52rem;letter-spacing:.2em;color:var(--faint);text-align:right;padding:0 .9rem .55rem}
+
+#term{left:50%;bottom:calc(1rem + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(680px,calc(100vw - 2.2rem))}
+#term .tl{display:flex;align-items:center;gap:.4rem;padding:.5rem .8rem;border-bottom:1px solid var(--line);font-size:.6rem;letter-spacing:.2em;color:var(--faint)}
+#term .tl i{width:.55rem;height:.55rem;border-radius:50%;background:rgba(255,255,255,.14)}
+#term .tl span{margin-left:auto}
+#log{height:8.2rem;overflow:hidden;padding:.5rem .9rem .6rem;font-size:.7rem;line-height:1.55;display:flex;flex-direction:column;justify-content:flex-end}
+#log div{flex:none;white-space:pre;overflow:hidden;text-overflow:ellipsis}
+#log .p{color:#fff}#log .p::before{content:'$ ';color:var(--life)}
+#log .a{color:var(--sea)}#log .g{color:var(--life)}#log .y{color:var(--amb)}#log .r{color:var(--rep)}#log .d{color:var(--dim)}
+#log .cur::after{content:'\2588';color:var(--life);animation:cur 1s steps(1) infinite;margin-left:.1em}
+@keyframes cur{50%{opacity:0}}
+
+#gen{left:50%;transform:translateX(-50%);top:calc(7.2rem + env(safe-area-inset-top));text-align:center;font-size:.62rem;letter-spacing:.32em;color:var(--dim);pointer-events:none;white-space:nowrap}
+#gen b{color:var(--ink);font-weight:400}
+#toast{left:50%;top:auto;bottom:calc(12.2rem + env(safe-area-inset-bottom));transform:translate(-50%,0) scale(.9);font-family:var(--disp);font-size:clamp(.95rem,2vw,1.6rem);letter-spacing:.08em;
+  color:#fff;text-shadow:0 0 24px rgba(93,252,155,.9),0 0 60px rgba(63,208,255,.5);opacity:0;transition:opacity .5s,transform .8s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+
+@media (max-width:1080px){
+  #state{display:none}
+}
+@media (max-width:760px){
+  #bar{flex-direction:column;gap:.6rem}
+  .right{justify-content:flex-start}
+  #rail{top:auto;bottom:calc(10.6rem + env(safe-area-inset-bottom));font-size:.58rem;gap:.2rem}
+  #rail span{padding:.28em .55em}
+  #gen{top:auto;bottom:calc(12.8rem + env(safe-area-inset-bottom))}
+  #cert{top:auto;bottom:auto;transform:none;right:auto;left:max(.8rem,env(safe-area-inset-left));top:calc(7.4rem + env(safe-area-inset-top));width:calc(100vw - 1.6rem)}
+  #cert dl,#cert .sim,#cert h2{display:none}
+  .life{padding:.7rem .9rem .6rem}
+  .stats b{font-size:.95rem}
+  #log{height:6rem;font-size:.62rem}
+  #toast{display:none}
+}
+@media (max-height:620px) and (min-width:761px){
+  #state,#cert{transform:none;top:6.4rem}
+  #log{height:4.8rem}
+}
+@media (prefers-reduced-motion:reduce){#log .cur::after{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-hidden="true"></canvas>
+
+<header id="bar" class="ui">
+  <div class="brand">
+    <h1>TERRAFORM <i>//</i> GENESIS</h1>
+    <div class="sub"><b>plan</b> · apply · serve · renew · repeat</div>
+  </div>
+  <div class="right">
+    <span class="tls" id="tls" title="">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.4"/><path class="shut" d="M5.3 7V5a2.7 2.7 0 0 1 5.4 0v2"/><path class="open" d="M5.3 7V5a2.7 2.7 0 0 1 5.3-.7"/></svg>
+      <span id="tlsP">HTTPS</span><span class="h" id="tlsH"></span>
+    </span>
+    <button class="btn" id="bWarp" type="button" title="Time warp">TIME ×1</button>
+    <button class="btn" id="bForce" type="button" title="renew.sh --force">--force</button>
+  </div>
+</header>
+
+<nav id="rail" class="ui" aria-label="lifecycle phase">
+  <span data-p="plan">PLAN</span><em>›</em><span data-p="apply">APPLY</span><em>›</em><span data-p="serve">SERVE</span><em>›</em><span data-p="renew">RENEW</span>
+</nav>
+<div id="gen" class="ui">GEN <b id="genN">0</b> · <span id="genT">BARREN ROCK</span></div>
+
+<aside id="state" class="ui pnl" aria-label="terraform state">
+  <h2>terraform.tfstate <b id="serialSt">serial 0</b></h2>
+  <ul id="res"></ul>
+  <div class="foot"><span>RESOURCES</span><b id="resN">0</b></div>
+</aside>
+
+<aside id="cert" class="ui pnl" aria-label="certificate">
+  <h2>digicert_certificate.srv <b id="certGen">—</b></h2>
+  <dl>
+    <dt>SUBJECT</dt><dd id="cCN">www.terraform.stroehmi.work</dd>
+    <dt>ISSUER</dt><dd>DigiCert · TLM profile</dd>
+    <dt>KEY</dt><dd>RSA 2048 · new every cycle</dd>
+    <dt>VALID</dt><dd>5 days</dd>
+    <dt>SERIAL</dt><dd class="ser" id="cSer">—</dd>
+  </dl>
+  <div class="life">
+    <div class="lbl"><span>AGE</span><b id="cAge">—</b></div>
+    <div class="track"><div class="fill" id="cFill"></div><div class="zone"></div><div class="mark"></div></div>
+    <div class="ticks"><span>notBefore</span><span id="cLeft">—</span><span>notAfter</span></div>
+  </div>
+  <div class="stats">
+    <div><b id="sIss">0</b><span>issued</span></div>
+    <div><b id="sHs">0</b><span>handshakes</span></div>
+    <div><b class="z">0</b><span>outages</span></div>
+    <div><b class="z">0</b><span>pages</span></div>
+  </div>
+  <div class="sim">SIMULATION · REAL CERT: PADLOCK ↑</div>
+</aside>
+
+<section id="term" class="ui pnl" aria-label="terminal">
+  <div class="tl"><i></i><i></i><i></i><span>renew.sh · systemd timer</span></div>
+  <div id="log" aria-live="off"></div>
+</section>
+
+<div id="toast" class="ui"></div>
+
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const DEBUG=/[?&]debug\b/.test(location.search);
+const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+const TAU=Math.PI*2;
+
+/* ---------- TLS badge: the only live fact on this page ---------- */
+const HOST=location.hostname||'';
+(function(){
+  const p=location.protocol,el=$('tls');let cls='loc',lbl='LOCAL FILE';
+  if(p==='https:'){cls='ok';lbl='HTTPS · VALID CERT';}else if(p==='http:'){cls='bad';lbl='NOT SECURE';}
+  el.className='tls '+cls;$('tlsP').textContent=lbl;$('tlsH').textContent=location.host?'· '+location.host:'';
+  el.title=lbl+(location.host?' '+location.host:'');
+  if(p==='https:'&&HOST)$('cCN').textContent=HOST;
+})();
+
+/* ---------- resources ---------- */
+const RES=[
+  ['time_rotating.renew','clock'],
+  ['terraform_data.renewal','clock'],
+  ['tls_private_key.srv','key'],
+  ['tls_cert_request.srv','key'],
+  ['digicert_certificate.srv','cert'],
+  ['local_sensitive_file.key','file'],
+  ['local_file.crt','file'],
+  ['local_file.nginx_site','site'],
+  ['terraform_data.nginx_reload','site']
+];
+const resEl=$('res');
+RES.forEach(r=>{const li=document.createElement('li');li.innerHTML='<span class="st">·</span><span></span>';li.lastChild.textContent=r[0];resEl.appendChild(li);r.el=li;r.st='none';});
+const ST={none:['','·'],pl:['pl','+'],rpl:['pl','-/+'],add:['add','+'],rep:['rep','-/+'],in:['in','✓']};
+function setRes(i,st){const r=RES[i];r.st=st;r.el.className=ST[st][0];r.el.firstChild.textContent=ST[st][1];
+  $('resN').textContent=RES.filter(x=>x.st==='in'||x.st==='rep'||x.st==='rpl').length;}
+
+/* ---------- terminal ---------- */
+const logEl=$('log');let typing=null;
+function line(txt,cls,instant){
+  const d=document.createElement('div');d.className=cls||'';logEl.appendChild(d);
+  while(logEl.children.length>7)logEl.removeChild(logEl.firstChild);
+  if(typing){typing.d.textContent=typing.t;typing.d.classList.remove('cur');typing=null;}
+  if(instant||RM||cls!=='p'){d.textContent=txt;return;}
+  typing={d,t:txt,i:0};d.classList.add('cur');
+}
+function tickType(){if(!typing)return;typing.i+=1;typing.d.textContent=typing.t.slice(0,typing.i);if(typing.i>=typing.t.length){typing.d.classList.remove('cur');typing=null;}}
+
+/* ---------- simulation state ---------- */
+const VALID_DAYS=5,RENEW=0.70;
+const S={phase:'plan',pt:0,gen:0,age:0,serial:'',issued:0,hs:0,warp:1,force:false,stSerial:0,
+  terra:0,terraT:0,events:[],shards:[],visitors:[],packets:[],sparks:[],flash:0};
+const GEN_T=['BARREN ROCK','FIRST ATMOSPHERE','OCEANS RISING','GREEN BELT','CLOUDS & RAIN','CITY LIGHTS','THRIVING'];
+const DUR={plan:4.2,apply:5.2,renew:2.2};
+const SERVE_SEC=16; /* seconds of serve time from age 0 to renew_at at 1x */
+
+function hex(n){let s='';for(let i=0;i<n;i++)s+=(Math.random()*256|0).toString(16).padStart(2,'0').toUpperCase()+(i<n-1?':':'');return s;}
+function rail(p){document.querySelectorAll('#rail span').forEach(s=>s.classList.toggle('on',s.dataset.p===p));}
+function toast(t,ms){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('show'),ms||1700);}
+
+/* scripted timeline per phase: [time, fn] */
+function scriptPlan(){
+  const first=S.gen===0;
+  const L=[];
+  if(first){
+    L.push([0,()=>line('terraform plan','p')]);
+    RES.forEach((r,i)=>L.push([0.9+i*0.22,()=>{setRes(i,'pl');if(i===4||i===2)line('  + '+r[0],'y');}]));
+    L.push([3.2,()=>line('Plan: 9 to add, 0 to change, 0 to destroy.','y')]);
+  }else{
+    L.push([0,()=>line(S.force?'./renew.sh --force':'./renew.sh   # timer fired','p')]);
+    L.push([1.0,()=>line(S.force?'  # time_rotating.renew: -replace forced':'  # time_rotating.renew expired at 70%','d')]);
+    [0,1,2,3,4,5,6,8].forEach((i,k)=>L.push([1.2+k*0.2,()=>setRes(i,'rpl')]));
+    L.push([1.8,()=>line('-/+ tls_private_key.srv     (fresh key)','r')]);
+    L.push([2.3,()=>line('-/+ digicert_certificate.srv','r')]);
+    L.push([3.3,()=>line('Plan: 8 to add, 0 to change, 8 to destroy.','y')]);
+  }
+  return L;
+}
+function scriptApply(){
+  const first=S.gen===0,L=[];
+  const ser=hex(10);
+  L.push([0,()=>line('terraform apply -auto-approve','p')]);
+  const order=[0,1,2,3,4,5,6,7,8];
+  order.forEach((i,k)=>{
+    const t=0.6+k*0.45;
+    if(!first&&i===7)return;
+    L.push([t,()=>setRes(i,first?'add':'rep')]);
+    if(i===3)L.push([t+0.05,()=>{S.packets.push({k:'CSR',t:0,up:true});}]);
+    if(i===4)L.push([t+0.2,()=>{S.packets.push({k:'PEM',t:0,up:false,delay:0});line('digicert_certificate.srv: Creation complete after 2s','a');}]);
+    L.push([t+0.4,()=>setRes(i,'in')]);
+  });
+  if(!first)L.push([0.6+7*0.45+0.4,()=>setRes(7,'in')]);
+  L.push([4.1,()=>{line('terraform_data.nginx_reload: nginx -t && systemctl reload nginx','d');}]);
+  L.push([4.7,()=>{
+    line('Apply complete! Resources: '+(first?'9 added, 0 changed, 0 destroyed.':'8 added, 0 changed, 8 destroyed.'),'g');
+    if(!first){S.shards.push({r:1,a:1,seed:Math.random()*99});}
+    S.gen++;S.issued++;S.age=0;S.serial=ser;S.stSerial+=first?1:3;S.flash=1;S.force=false;
+    const se=$('cSer');se.textContent=ser;se.classList.add('fresh');setTimeout(()=>se.classList.remove('fresh'),1200);
+    $('sIss').textContent=S.issued;$('certGen').textContent='#'+S.gen;$('serialSt').textContent='serial '+S.stSerial;
+    $('genN').textContent=S.gen;$('genT').textContent=GEN_T[Math.min(S.gen,GEN_T.length-1)];
+    S.terraT=Math.min(1,S.gen/5);
+    toast(first?'WORLD ONLINE · HTTPS':'RENEWED · NEW KEY · 0s DOWNTIME',1900);
+  }]);
+  return L;
+}
+function enter(p){
+  S.phase=p;S.pt=0;rail(p==='serve'?'serve':p);
+  S.events=p==='plan'?scriptPlan():p==='apply'?scriptApply():p==='renew'?[[0,()=>line(S.force?'renew.sh --force':'time_rotating.renew: renew_at reached','r')]]:[];
+  if(p==='serve'&&S.gen===1)setTimeout(()=>line('# now serving https://'+($('cCN').textContent),'d'),300);
+}
+function step(dt){
+  const sdt=dt*S.warp;
+  S.pt+=sdt;
+  while(S.events.length&&S.events[0][0]<=S.pt){S.events.shift()[1]();}
+  if(S.gen>0)S.age+=sdt*(RENEW/SERVE_SEC)*(S.phase==='serve'?1:0.08);
+  if(S.phase==='plan'&&S.pt>DUR.plan)enter('apply');
+  else if(S.phase==='apply'&&S.pt>DUR.apply)enter('serve');
+  else if(S.phase==='serve'&&(S.age>=RENEW||S.force))enter('renew');
+  else if(S.phase==='renew'&&S.pt>DUR.renew)enter('plan');
+  S.terra=lerp(S.terra,S.terraT,1-Math.exp(-dt*0.9));
+  if(S.terraT-S.terra<0.002)S.terra=S.terraT;
+}
+function updCert(){
+  if(S.gen===0){$('cAge').textContent='no certificate yet';$('cLeft').textContent='';$('cFill').style.width='0%';return;}
+  const d=S.age*VALID_DAYS,left=Math.max(0,RENEW*VALID_DAYS-d);
+  $('cAge').textContent=d.toFixed(2)+' d / '+VALID_DAYS+' d';
+  $('cLeft').textContent=S.phase==='serve'?'renew in '+(left*24).toFixed(0)+' h':'renewing…';
+  $('cFill').style.width=(clamp(S.age,0,1)*100).toFixed(2)+'%';
+  $('sHs').textContent=S.hs>9999?(S.hs/1000).toFixed(1)+'k':S.hs;
+}
+
+/* ---------- controls ---------- */
+const WARPS=[1,3,8];
+$('bWarp').onclick=()=>{const i=(WARPS.indexOf(S.warp)+1)%WARPS.length;S.warp=WARPS[i];$('bWarp').textContent='TIME ×'+S.warp;$('bWarp').classList.toggle('on',S.warp>1);};
+$('bForce').onclick=()=>{if(S.phase==='serve'&&S.gen>0){S.force=true;}};
+
+/* ======================================================================
+   Rendering
+   ====================================================================== */
+const cv=$('cv'),cx=cv.getContext('2d');
+let W=0,H=0,DPR=1,PX=0,PY=0,PR=0;
+function layout(){
+  DPR=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+  cv.width=W*DPR|0;cv.height=H*DPR|0;cx.setTransform(DPR,0,0,DPR,0,0);
+  const narrow=W<=760;
+  PX=W/2;PY=narrow?H*0.53:H*0.47;
+  PR=narrow?Math.min(W*0.21,H*0.115):Math.min(W*0.14,H*0.17);
+  PR=Math.max(PR,52);
+  makeStars();
+}
+
+/* value noise */
+function rng(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+function noiseTex(w,h,seed,oct){
+  const R=rng(seed),out=new Float32Array(w*h);let amp=1,tot=0;
+  for(let o=0;o<oct;o++){
+    const gw=4<<o,gh=2<<o,g=new Float32Array((gw)*(gh+1));for(let i=0;i<g.length;i++)g[i]=R();
+    for(let y=0;y<h;y++){const fy=y/h*gh,y0=fy|0,ty=fy-y0,sy=ty*ty*(3-2*ty);
+      for(let x=0;x<w;x++){const fx=x/w*gw,x0=fx|0,tx=fx-x0,sx=tx*tx*(3-2*tx),x1=(x0+1)%gw,y1=Math.min(y0+1,gh);
+        const a=g[y0*gw+x0],b=g[y0*gw+x1],c=g[y1*gw+x0],d=g[y1*gw+x1];
+        out[y*w+x]+=amp*lerp(lerp(a,b,sx),lerp(c,d,sx),sy);}}
+    tot+=amp;amp*=0.52;}
+  for(let i=0;i<out.length;i++)out[i]/=tot;return out;
+}
+const TW=256,TH=128;
+const HGT=noiseTex(TW,TH,7,6),MST=noiseTex(TW,TH,23,4),CLD=noiseTex(TW,TH,91,5),CITY=noiseTex(TW,TH,311,6);
+(function norm(a){let mn=1,mx=0;for(const v of a){if(v<mn)mn=v;if(v>mx)mx=v;}for(let i=0;i<a.length;i++)a[i]=(a[i]-mn)/(mx-mn);})(HGT);
+(function norm(a){let mn=1,mx=0;for(const v of a){if(v<mn)mn=v;if(v>mx)mx=v;}for(let i=0;i<a.length;i++)a[i]=(a[i]-mn)/(mx-mn);})(CLD);
+const SURF=new Uint8ClampedArray(TW*TH*4);let surfL=-1;
+function buildSurface(L){
+  surfL=L;
+  const water=sm(0.12,0.45,L),sea=0.18+0.3*sm(0.1,0.6,L),veg=sm(0.35,0.85,L),ice=sm(0.5,1,L);
+  for(let y=0;y<TH;y++){const lat=Math.abs(y/TH-0.5)*2;
+    for(let x=0;x<TW;x++){const i=y*TW+x,h=HGT[i],m=MST[i];let r,g,b;
+      /* barren rock */
+      const k=0.55+0.6*h;r=150*k;g=78*k;b=52*k;
+      if(h<0.35){const d=(0.35-h)*1.6;r*=1-d*0.5;g*=1-d*0.55;b*=1-d*0.5;}
+      /* vegetation */
+      const vg=veg*sm(0.25,0.6,m)*(1-sm(0.72,0.9,h))*(1-sm(0.6,0.85,lat));
+      if(vg>0){r=lerp(r,34+40*m,vg);g=lerp(g,112+70*(1-h),vg);b=lerp(b,62,vg);}
+      /* dry land tint as it greens */
+      if(L>0.2){const s=sm(0.2,0.7,L)*(1-vg)*0.5;r=lerp(r,176,s*0.4);g=lerp(g,140,s*0.4);b=lerp(b,96,s*0.4);}
+      /* water */
+      if(h<sea&&water>0){const dpt=clamp((sea-h)/0.25,0,1);const wr=lerp(40,8,dpt),wg=lerp(150,52,dpt),wb=lerp(190,120,dpt);
+        const sh=h>sea-0.02?0.5:1;r=lerp(r,wr,water*sh);g=lerp(g,wg,water*sh);b=lerp(b,wb,water*sh);}
+      /* ice caps */
+      const ic=ice*sm(0.78-0.08*h,0.9,lat+0.1*h);if(ic>0){r=lerp(r,236,ic);g=lerp(g,244,ic);b=lerp(b,250,ic);}
+      SURF[i*4]=r;SURF[i*4+1]=g;SURF[i*4+2]=b;SURF[i*4+3]=(h<sea&&water>0.5)?255:0;
+    }}
+}
+/* sphere lookup */
+let N=0,SPH=null,off=null,offx=null,img=null;
+function buildSphere(){
+  N=Math.round(clamp(PR*2*Math.min(DPR,1.5)*0.6,120,260));
+  off=document.createElement('canvas');off.width=off.height=N;offx=off.getContext('2d');img=offx.createImageData(N,N);
+  SPH=[];const lx=-0.62,ly=-0.38,lz=0.68,ll=Math.hypot(lx,ly,lz);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const nx=(x+0.5)/N*2-1,ny=(y+0.5)/N*2-1,d=nx*nx+ny*ny;if(d>1)continue;
+    const nz=Math.sqrt(1-d);
+    /* tilt */
+    const t=0.38,ty=ny*Math.cos(t)-nz*Math.sin(t),tz=ny*Math.sin(t)+nz*Math.cos(t);
+    const lon=Math.atan2(nx,tz),lat=Math.asin(clamp(ty,-1,1));
+    const sh=(nx*lx+ny*ly+nz*lz)/ll;const rim=sm(0.7,1,Math.sqrt(d));
+    SPH.push((y*N+x),(lon/TAU+0.5),(lat/Math.PI+0.5),sh,rim);
+  }
+}
+function drawPlanet(rot,crot,L,glowCol){
+  if(Math.abs(L-surfL)>0.004)buildSurface(L);
+  const D=img.data;D.fill(0);
+  const cloud=sm(0.45,0.9,L)*0.85,city=sm(0.8,1,L),spec=sm(0.2,0.6,L);
+  for(let k=0;k<SPH.length;k+=5){
+    const p=SPH[k],u=SPH[k+1],v=SPH[k+2],sh=SPH[k+3],rim=SPH[k+4];
+    let tx=((u+rot)%1)*TW|0;const ty=Math.min(TH-1,v*TH|0);const ti=ty*TW+tx;
+    let r=SURF[ti*4],g=SURF[ti*4+1],b=SURF[ti*4+2];const isW=SURF[ti*4+3]>0;
+    const light=clamp(sh,0,1),amb=0.06;let lf=amb+light*1.05;
+    r*=lf;g*=lf;b*=lf;
+    if(isW&&spec>0){const s=Math.pow(clamp(sh,0,1),40)*spec*90;r+=s;g+=s;b+=s;}
+    if(cloud>0){const cx2=((u+crot)%1)*TW|0;const c=sm(0.52,0.78,CLD[ty*TW+cx2])*cloud;
+      if(c>0){const cl=amb+light*1.1;r=lerp(r,240*cl,c);g=lerp(g,246*cl,c);b=lerp(b,255*cl,c);}}
+    if(city>0&&sh<0.06&&!isW){const cv2=CITY[ti];if(cv2>0.6){const n=sm(0.06,-0.2,sh)*city*sm(0.6,0.72,cv2);r+=255*n;g+=190*n;b+=90*n;}}
+    if(rim>0){r=lerp(r,glowCol[0]*0.9,rim*0.35*glowCol[3]);g=lerp(g,glowCol[1]*0.9,rim*0.35*glowCol[3]);b=lerp(b,glowCol[2]*0.9,rim*0.35*glowCol[3]);}
+    const o=p*4;D[o]=r;D[o+1]=g;D[o+2]=b;D[o+3]=255;
+  }
+  offx.putImageData(img,0,0);
+  cx.save();cx.beginPath();cx.arc(PX,PY,PR,0,TAU);cx.clip();
+  cx.imageSmoothingEnabled=true;cx.drawImage(off,PX-PR,PY-PR,PR*2,PR*2);
+  /* terminator shading */
+  const g=cx.createRadialGradient(PX-PR*0.45,PY-PR*0.35,PR*0.2,PX,PY,PR*1.05);
+  g.addColorStop(0,'rgba(255,255,255,0.05)');g.addColorStop(0.7,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,10,0.35)');
+  cx.fillStyle=g;cx.fillRect(PX-PR,PY-PR,PR*2,PR*2);cx.restore();
+}
+
+/* stars */
+let STARS=[];
+function makeStars(){const R=rng(5);STARS=[];const n=Math.round(W*H/2600);for(let i=0;i<n;i++)STARS.push([R()*W,R()*H,R()*1.3+0.2,R()*TAU,R()]);}
+function drawBg(t){
+  const g=cx.createRadialGradient(PX,PY,PR*0.5,PX,PY,Math.max(W,H)*0.8);
+  g.addColorStop(0,'#0b1530');g.addColorStop(0.35,'#060a1a');g.addColorStop(1,'#010208');
+  cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  /* nebula */
+  const n=cx.createRadialGradient(W*0.82,H*0.18,0,W*0.82,H*0.18,Math.max(W,H)*0.45);
+  n.addColorStop(0,'rgba(90,60,200,0.16)');n.addColorStop(1,'rgba(90,60,200,0)');cx.fillStyle=n;cx.fillRect(0,0,W,H);
+  const m=cx.createRadialGradient(W*0.12,H*0.85,0,W*0.12,H*0.85,Math.max(W,H)*0.4);
+  m.addColorStop(0,'rgba(20,160,150,0.12)');m.addColorStop(1,'rgba(20,160,150,0)');cx.fillStyle=m;cx.fillRect(0,0,W,H);
+  for(const s of STARS){const a=0.35+0.65*(0.5+0.5*Math.sin(t*(0.6+s[4])+s[3]));cx.fillStyle='rgba(220,232,255,'+(a*0.8).toFixed(3)+')';cx.fillRect(s[0],s[1],s[2],s[2]);}
+}
+
+/* glow / atmosphere / shield */
+function phaseCol(){
+  if(S.gen===0&&S.phase!=='apply')return [255,182,72,0.25];
+  if(S.phase==='plan')return [255,182,72,0.9];
+  if(S.phase==='apply')return [63,208,255,1];
+  if(S.phase==='renew')return [255,95,210,1];
+  const a=S.age;return a<0.55?[93,252,155,1]:[lerp(93,255,sm(0.55,0.7,a)),lerp(252,182,sm(0.55,0.7,a)),lerp(155,72,sm(0.55,0.7,a)),1];
+}
+function rgba(c,a){return 'rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+a.toFixed(3)+')';}
+function drawAtmo(c,str){
+  const g=cx.createRadialGradient(PX,PY,PR*0.92,PX,PY,PR*(1.35+0.1*str));
+  g.addColorStop(0,rgba(c,0.0));g.addColorStop(0.12,rgba(c,0.45*str));g.addColorStop(0.4,rgba(c,0.12*str));g.addColorStop(1,rgba(c,0));
+  cx.fillStyle=g;cx.beginPath();cx.arc(PX,PY,PR*1.5,0,TAU);cx.fill();
+}
+function drawShield(t,c,str){
+  if(str<=0.01)return;const R=PR*1.13;
+  cx.save();cx.translate(PX,PY);
+  cx.lineWidth=1.2;cx.strokeStyle=rgba(c,0.55*str);cx.setLineDash([PR*0.06,PR*0.035]);cx.lineDashOffset=-t*18;
+  cx.beginPath();cx.arc(0,0,R,0,TAU);cx.stroke();cx.setLineDash([]);
+  /* hex-ish nodes */
+  for(let i=0;i<36;i++){const a=i/36*TAU+t*0.05;const p=0.5+0.5*Math.sin(t*2+i*1.7);
+    cx.fillStyle=rgba(c,(0.25+0.6*p)*str);cx.beginPath();cx.arc(Math.cos(a)*R,Math.sin(a)*R,1.4+p*0.8,0,TAU);cx.fill();}
+  cx.restore();
+}
+function drawPlanGrid(t,a){
+  if(a<=0.01)return;
+  cx.save();cx.beginPath();cx.arc(PX,PY,PR*1.01,0,TAU);cx.clip();cx.translate(PX,PY);
+  cx.strokeStyle='rgba(255,182,72,'+(0.35*a).toFixed(3)+')';cx.lineWidth=1;
+  for(let i=-4;i<=4;i++){const y=i/5*PR;const rx=Math.sqrt(Math.max(0,PR*PR-y*y));cx.beginPath();cx.ellipse(0,y,rx,rx*0.14,0,0,TAU);cx.stroke();}
+  for(let i=0;i<8;i++){const ph=(i/8*Math.PI+t*0.4)%Math.PI;const rx=Math.abs(Math.cos(ph))*PR;cx.beginPath();cx.ellipse(0,0,rx,PR,0,0,TAU);cx.stroke();}
+  /* sweep */
+  const sy=(((S.pt*0.55)%1)*2-1)*PR;const g=cx.createLinearGradient(0,sy-PR*0.25,0,sy);
+  g.addColorStop(0,'rgba(255,182,72,0)');g.addColorStop(1,'rgba(255,182,72,'+(0.45*a).toFixed(3)+')');
+  cx.fillStyle=g;cx.fillRect(-PR,sy-PR*0.25,PR*2,PR*0.25);
+  cx.fillStyle='rgba(255,220,160,'+(0.9*a).toFixed(3)+')';cx.fillRect(-PR,sy-1,PR*2,2);
+  cx.restore();
+}
+/* renewal clock: orbit = validity, moon = age */
+function drawClock(t){
+  const R=PR*1.55,a0=-Math.PI/2;
+  cx.save();cx.translate(PX,PY);
+  cx.lineWidth=1;cx.strokeStyle='rgba(232,241,255,0.10)';cx.beginPath();cx.arc(0,0,R,0,TAU);cx.stroke();
+  /* safe arc and renew zone */
+  cx.lineWidth=3;cx.lineCap='round';
+  cx.strokeStyle='rgba(93,252,155,0.18)';cx.beginPath();cx.arc(0,0,R,a0,a0+RENEW*TAU);cx.stroke();
+  cx.strokeStyle='rgba(255,182,72,0.30)';cx.setLineDash([3,5]);cx.beginPath();cx.arc(0,0,R,a0+RENEW*TAU,a0+TAU-0.02);cx.stroke();cx.setLineDash([]);
+  /* ticks per day */
+  cx.font='600 '+Math.max(9,PR*0.075).toFixed(0)+'px '+getComputedStyle(document.body).fontFamily;cx.textAlign='center';cx.textBaseline='middle';
+  for(let d=0;d<=VALID_DAYS;d++){const a=a0+d/VALID_DAYS*TAU;const c=Math.cos(a),s=Math.sin(a);
+    cx.strokeStyle='rgba(232,241,255,0.3)';cx.lineWidth=1;cx.beginPath();cx.moveTo(c*(R-5),s*(R-5));cx.lineTo(c*(R+5),s*(R+5));cx.stroke();
+    if(d>0&&d<VALID_DAYS){cx.fillStyle='rgba(232,241,255,0.35)';cx.fillText('D'+d,c*(R+16),s*(R+16));}}
+  /* renew marker */
+  const ar=a0+RENEW*TAU,cr=Math.cos(ar),sr=Math.sin(ar);
+  cx.strokeStyle='#ffb648';cx.lineWidth=2;cx.shadowColor='#ffb648';cx.shadowBlur=10;cx.beginPath();cx.moveTo(cr*(R-10),sr*(R-10));cx.lineTo(cr*(R+10),sr*(R+10));cx.stroke();cx.shadowBlur=0;
+  cx.fillStyle='#ffb648';cx.textAlign='right';cx.fillText('renew_at',cr*(R+16)-4,sr*(R+16));
+  cx.textAlign='center';cx.fillStyle='rgba(255,64,96,0.6)';cx.fillText('notAfter',0,-R-14);
+  /* elapsed arc */
+  if(S.gen>0){
+    const ae=a0+clamp(S.age,0,1)*TAU;
+    const c=S.age<RENEW-0.08?'#5dfc9b':S.age<RENEW?'#c8f56a':'#ffb648';
+    cx.strokeStyle=c;cx.lineWidth=3;cx.shadowColor=c;cx.shadowBlur=12;cx.beginPath();cx.arc(0,0,R,a0,ae);cx.stroke();cx.shadowBlur=0;
+    /* moon */
+    const mx=Math.cos(ae)*R,my=Math.sin(ae)*R;const mr=Math.max(6,PR*0.075);
+    const g=cx.createRadialGradient(mx-mr*0.4,my-mr*0.4,mr*0.1,mx,my,mr);g.addColorStop(0,'#ffffff');g.addColorStop(0.6,'#cfd8e8');g.addColorStop(1,'#6b7790');
+    cx.fillStyle=g;cx.beginPath();cx.arc(mx,my,mr,0,TAU);cx.fill();
+    cx.strokeStyle=c;cx.lineWidth=1;cx.beginPath();cx.arc(mx,my,mr+4+2*Math.sin(t*4),0,TAU);cx.stroke();
+  }
+  cx.restore();
+}
+/* DigiCert ONE station */
+function stationPos(t){const narrow=W<=760;return [PX+(narrow?W*0.3:PR*2.45),PY+(narrow?PR*1.85:-PR*1.4)+Math.sin(t*0.7)*6];}
+function drawStation(t,act){
+  const [sx,sy]=stationPos(t);const s=Math.max(0.7,PR/150);
+  cx.save();cx.translate(sx,sy);cx.scale(s,s);
+  /* panels */
+  cx.fillStyle='rgba(40,90,190,0.85)';cx.strokeStyle='rgba(140,190,255,0.7)';cx.lineWidth=1;
+  for(const d of[-1,1]){cx.save();cx.translate(d*30,0);for(let i=0;i<3;i++){cx.fillRect(d>0?i*9:-(i+1)*9,-8,8,16);cx.strokeRect(d>0?i*9:-(i+1)*9,-8,8,16);}cx.restore();}
+  cx.fillStyle='rgba(140,190,255,0.7)';cx.fillRect(-30,-1,60,2);
+  /* core */
+  const g=cx.createLinearGradient(0,-14,0,14);g.addColorStop(0,'#e6eefc');g.addColorStop(1,'#7d8aa6');
+  cx.fillStyle=g;cx.beginPath();cx.moveTo(-12,-12);cx.lineTo(12,-12);cx.lineTo(16,0);cx.lineTo(12,12);cx.lineTo(-12,12);cx.lineTo(-16,0);cx.closePath();cx.fill();
+  cx.fillStyle=act?'#3fd0ff':'#1f6fe0';cx.shadowColor='#3fd0ff';cx.shadowBlur=act?18:6;cx.beginPath();cx.arc(0,0,5,0,TAU);cx.fill();cx.shadowBlur=0;
+  cx.fillStyle='rgba(232,241,255,0.75)';cx.font='600 9px '+getComputedStyle(document.body).fontFamily;cx.textAlign='center';
+  cx.fillText('DIGICERT ONE · TLM',0,30);
+  cx.restore();
+}
+function drawBeam(t,a){
+  if(a<=0.01)return;const [sx,sy]=stationPos(t);
+  const ang=Math.atan2(sy-PY,sx-PX),ex=PX+Math.cos(ang)*PR*1.02,ey=PY+Math.sin(ang)*PR*1.02;
+  cx.save();cx.globalCompositeOperation='lighter';
+  const w=6+3*Math.sin(t*20);
+  const g=cx.createLinearGradient(sx,sy,ex,ey);g.addColorStop(0,'rgba(63,208,255,'+(0.7*a).toFixed(3)+')');g.addColorStop(1,'rgba(63,208,255,'+(0.25*a).toFixed(3)+')');
+  cx.strokeStyle=g;cx.lineWidth=w;cx.lineCap='round';cx.beginPath();cx.moveTo(sx,sy);cx.lineTo(ex,ey);cx.stroke();
+  cx.strokeStyle='rgba(255,255,255,'+(0.8*a).toFixed(3)+')';cx.lineWidth=1.3;cx.beginPath();cx.moveTo(sx,sy);cx.lineTo(ex,ey);cx.stroke();
+  cx.restore();
+  return [sx,sy,ex,ey];
+}
+function drawPackets(dt,t){
+  const [sx,sy]=stationPos(t);const ang=Math.atan2(sy-PY,sx-PX),ex=PX+Math.cos(ang)*PR*1.02,ey=PY+Math.sin(ang)*PR*1.02;
+  for(let i=S.packets.length-1;i>=0;i--){const p=S.packets[i];p.t+=dt*S.warp*0.9;if(p.t>=1){S.packets.splice(i,1);if(!p.up)S.flash=Math.max(S.flash,0.6);continue;}
+    const e=p.t*p.t*(3-2*p.t);const x=p.up?lerp(ex,sx,e):lerp(sx,ex,e),y=p.up?lerp(ey,sy,e):lerp(sy,ey,e);
+    const col=p.up?'#ffb648':'#5dfc9b';cx.save();cx.translate(x,y);cx.shadowColor=col;cx.shadowBlur=14;cx.fillStyle='rgba(5,10,20,0.85)';cx.strokeStyle=col;cx.lineWidth=1.5;
+    cx.beginPath();cx.rect(-17,-9,34,18);cx.fill();cx.stroke();cx.shadowBlur=0;cx.fillStyle=col;cx.font='700 9px '+getComputedStyle(document.body).fontFamily;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(p.k,0,0.5);cx.restore();}
+}
+/* visitors: browsers arriving, TLS handshake at the shield */
+function spawnVisitor(){const a=Math.random()*TAU,d=Math.max(W,H)*0.65;S.visitors.push({x:PX+Math.cos(a)*d,y:PY+Math.sin(a)*d,a:a,sp:60+Math.random()*60,tr:[]});}
+function drawVisitors(dt,t,c,ok){
+  if(ok&&Math.random()<dt*S.warp*(1.2+S.gen*0.35)&&S.visitors.length<40)spawnVisitor();
+  const R=PR*1.13;
+  for(let i=S.visitors.length-1;i>=0;i--){const v=S.visitors[i];const dx=PX-v.x,dy=PY-v.y,dd=Math.hypot(dx,dy);
+    const sp=v.sp*dt*Math.min(S.warp,3)*(1+0.8*sm(R*3,R,dd));
+    v.x+=dx/dd*sp;v.y+=dy/dd*sp;v.tr.push([v.x,v.y]);if(v.tr.length>10)v.tr.shift();
+    if(dd<R+2){S.visitors.splice(i,1);S.hs++;S.sparks.push({x:v.x,y:v.y,t:0});continue;}
+    cx.strokeStyle='rgba(180,220,255,0.25)';cx.lineWidth=1;cx.beginPath();v.tr.forEach((p,k)=>k?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.stroke();
+    cx.fillStyle='#dff0ff';cx.beginPath();cx.arc(v.x,v.y,1.8,0,TAU);cx.fill();}
+  for(let i=S.sparks.length-1;i>=0;i--){const s=S.sparks[i];s.t+=dt;if(s.t>0.9){S.sparks.splice(i,1);continue;}
+    const a=1-s.t/0.9,r=4+s.t*18;cx.strokeStyle=rgba(c,a*0.9);cx.lineWidth=1.4;cx.beginPath();cx.arc(s.x,s.y,r,0,TAU);cx.stroke();
+    if(s.t<0.6)padlock(s.x,s.y-10-s.t*14,a,c);}
+}
+function padlock(x,y,a,c){cx.save();cx.translate(x,y);cx.globalAlpha=a;cx.strokeStyle=rgba(c,1);cx.fillStyle=rgba(c,0.85);cx.lineWidth=1.3;
+  cx.beginPath();cx.arc(0,-2,2.6,Math.PI,0);cx.stroke();cx.fillRect(-3.6,-2,7.2,5.6);cx.restore();}
+/* old certificate shards on renewal */
+function drawShards(dt){
+  for(let i=S.shards.length-1;i>=0;i--){const s=S.shards[i];s.r+=dt*0.55;s.a-=dt*0.55;if(s.a<=0){S.shards.splice(i,1);continue;}
+    const R=PR*1.13*s.r;const R2=rng(s.seed*1000|0);
+    cx.save();cx.translate(PX,PY);cx.strokeStyle='rgba(255,95,210,'+(s.a*0.8).toFixed(3)+')';cx.lineWidth=2;
+    for(let k=0;k<18;k++){const a0=k/18*TAU+R2()*0.2,len=0.18+R2()*0.12,rr=R*(1+R2()*0.25);cx.beginPath();cx.arc(0,0,rr,a0,a0+len);cx.stroke();}
+    if(s.r<1.6&&W>760){cx.fillStyle='rgba(255,95,210,'+(s.a).toFixed(3)+')';cx.font='600 '+Math.max(10,PR*0.08).toFixed(0)+'px '+getComputedStyle(document.body).fontFamily;cx.textAlign='center';
+      cx.textAlign='right';cx.fillText('- old key destroyed',-R*0.82,R*0.92);}
+    cx.restore();}
+}
+/* plan diff glyphs floating over the planet */
+function drawPlanGlyphs(t,a){
+  if(a<=0.01)return;const first=S.gen===0;const sym=first?'+':'-/+';
+  cx.save();cx.font='700 '+Math.max(12,PR*0.11).toFixed(0)+'px '+getComputedStyle(document.body).fontFamily;cx.textAlign='center';
+  for(let i=0;i<6;i++){const ph=(t*0.35+i/6)%1;const ang=i*1.05+0.3;const r=PR*(0.35+0.5*((i*0.37)%1));
+    const x=PX+Math.cos(ang)*r,y=PY+Math.sin(ang)*r*0.8-ph*PR*0.35;cx.fillStyle=(first?'rgba(255,200,120,':'rgba(255,130,220,')+(a*Math.sin(ph*Math.PI)*0.9).toFixed(3)+')';cx.fillText(sym,x,y);}
+  cx.restore();
+}
+
+/* ---------- main loop ---------- */
+let last=performance.now(),rot=0,crot=0,ty=0,beamA=0,planA=0;
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now/1000;
+  step(dt);
+  ty+=dt;if(ty>0.045){ty=0;tickType();}
+  rot=(rot+dt*(RM?0.004:0.012)*(S.warp>1?1.6:1))%1;crot=(crot+dt*(RM?0.006:0.018))%1;
+  beamA=lerp(beamA,S.phase==='apply'?1:0,1-Math.exp(-dt*5));
+  planA=lerp(planA,S.phase==='plan'?1:0,1-Math.exp(-dt*5));
+  S.flash=Math.max(0,S.flash-dt*0.9);
+  const c=phaseCol();const str=S.gen>0?1:(S.phase==='apply'?sm(0,DUR.apply,S.pt)*0.6:0.15);
+  drawBg(t);
+  drawClock(t);
+  drawAtmo(c,str+S.flash*0.8);
+  drawPlanet(rot,crot,S.terra,c);
+  drawPlanGrid(t,planA);
+  drawPlanGlyphs(t,planA);
+  drawShield(t,c,S.gen>0?1:0);
+  drawShards(dt);
+  drawVisitors(dt,t,c,S.gen>0);
+  drawBeam(t,beamA);
+  drawPackets(dt,t);
+  drawStation(t,S.phase==='apply');
+  if(S.flash>0){cx.fillStyle='rgba(200,255,230,'+(S.flash*0.08).toFixed(3)+')';cx.fillRect(0,0,W,H);}
+  updCert();
+  requestAnimationFrame(frame);
+}
+function onResize(){layout();buildSphere();}
+addEventListener('resize',onResize);
+onResize();
+buildSurface(0);
+line('# terraforming '+($('cCN').textContent),'d',true);
+rail('plan');
+enter('plan');
+if(DEBUG)window.__tf=S;
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
