@@ -17,7 +17,7 @@
     colour = enrollment   (site glyph, list accent, trust line, certificate bubble)
     seal   = issuing CA   (built from the live issuers in /status.json)
     dashed ring = ML-KEM hybrid; amber ring < 25 % of lifetime and < 7 d left; red = expired / unreachable
-    bubble = one renewal, cadence proportional to lifetime (default 10 d = 1.5 s, i.e. 0.15 s/day; ?scale=<s per day>, slider in the legend, stored in localStorage; floor 0.75 s)
+    bubble = one renewal, cadence proportional to lifetime (1 day of lifetime = 1 s; floor 0.75 s)
   Bubbles fly from the real issuing CA to the site. No decorative motion.
   /status.json every 5 min, embedded snapshot as fallback. System fonts, no external requests.
   Pauses when hidden; prefers-reduced-motion = still frame.
@@ -101,11 +101,6 @@ a.row:hover .f,a.row:focus-visible .f{text-decoration:underline;text-decoration-
 .lg .cn{opacity:.75;font-variant-numeric:tabular-nums}
 
 .legend .sc{display:inline-flex;align-items:center;flex-wrap:wrap;gap:.25rem .55rem;padding:.14rem .3rem;color:var(--mute)}
-.legend .sc output{color:var(--dim);font-variant-numeric:tabular-nums}
-.legend .sc input{width:6.5rem;height:1rem;accent-color:#9aa3c0;cursor:pointer;opacity:.75}
-.legend .sc input:hover,.legend .sc input:focus-visible{opacity:1}
-.legend .sc button{font:inherit;color:var(--mute);background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
-.legend .sc button:hover{color:var(--snow)}
 @media (max-width:980px){
   .wrap{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"head" "gap" "idx" "foot";row-gap:1.2rem}
   .wrap::before{content:"";grid-area:gap;height:min(100vw,58svh)}
@@ -380,11 +375,8 @@ function renderLegend(){
   Object.keys(TECH).forEach(function(t){if(used.t[t])o+=lgItem("t","t:"+t,glyphSVG(t)+"<em>"+esc(TECH[t].s||TECH[t].l)+"</em>","",TECH[t].l);});
   o+='</dd><dt>CA</dt><dd>';
   CL.forEach(function(c){o+=lgItem("c","c:"+c.key,'<span style="color:'+FAM[c.fam].c+';display:inline-flex">'+sealSVG(c.fam)+'</span><em>'+esc(c.out?(c.fam==="le"?"Let\u2019s Encrypt "+c.cn:FAM[c.fam].l):caTag(c))+'</em><span class="cn">'+c.sites.length+'</span>',"",c.cn+(c.org?" \u2014 "+c.org:"")+(c.out?" (public CA, outside the system)":" (private CA, inner shell)"));});
-  o+='</dd><dt>Signal</dt><dd>'+lgItem("s","s:pq",PQSVG+"ML-KEM hybrid","color:"+PQC)+lgItem("s","s:w",ringSVG(AMB)+"&lt; 25 % life &amp; &lt; 7 d","color:"+AMB)+lgItem("s","s:x",ringSVG(RED)+"expired / offline","color:"+RED)+'</dd><dt>Renew</dt><dd><span class="sc" title="Each dot is one certificate renewal; cadence is proportional to the certificate lifetime">1 dot = 1 renewal \u00b7 <output id="scOut" for="scIn">'+scaleTxt()+'</output>'+
-    '<input type="range" id="scIn" min="0" max="100" step="1" value="'+scaleToV(SCALE)+'" aria-label="Animation seconds per day of certificate lifetime" aria-valuetext="'+scaleTxt()+'">'+
-    '<button type="button" id="scRs"'+(SCALE===SCALE_DEF?' hidden':'')+'>reset</button></span></dd>';
+  o+='</dd><dt>Signal</dt><dd>'+lgItem("s","s:pq",PQSVG+"ML-KEM hybrid","color:"+PQC)+lgItem("s","s:w",ringSVG(AMB)+"&lt; 25 % life &amp; &lt; 7 d","color:"+AMB)+lgItem("s","s:x",ringSVG(RED)+"expired / offline","color:"+RED)+'</dd><dt>Renew</dt><dd><span class="sc" title="Each dot is one certificate renewal; cadence is proportional to the certificate lifetime">1 dot = 1 renewal \u00b7 1 day \u2259 1 s</span></dd>';
   leg.innerHTML=o;
-  bindScale();
   Array.prototype.forEach.call(leg.querySelectorAll(".lg"),function(e){
     e.addEventListener("mouseenter",function(){setFlt(e.getAttribute("data-f"));});
     e.addEventListener("mouseleave",function(){setFlt(null);});
@@ -433,24 +425,8 @@ function ell(r){cx.beginPath();cx.ellipse(C.x,C.y,r,r*E,0,0,Math.PI*2);}
 function wrap(a){while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a;}
 function nsize(n,on){return (mob?(n.pub?12:10.5):(n.pub?16:14))+(on?3:0);}
 
-/* renewal cadence proportional to lifetime: SCALE seconds of animation per day of certificate lifetime
-   (default 0.15 s/day = 10 d per 1.5 s), floor 0.75 s, no cap. ?scale=<s/day> or the legend slider, kept in localStorage */
-var SCALE_DEF=0.15,SC_MIN=0.02,SC_MAX=1,SCALE=SCALE_DEF;
-(function(){var q=parseFloat(new URLSearchParams(location.search).get("scale")),ls=null;
-  try{ls=parseFloat(localStorage.getItem("wwwScale"));}catch(e){}
-  if(q>0){SCALE=q;try{localStorage.setItem("wwwScale",String(q));}catch(e){}}else if(ls>0)SCALE=ls;
-  SCALE=Math.min(SC_MAX,Math.max(SC_MIN,SCALE));})();
-function scaleToV(x){return Math.round(Math.log(x/SC_MIN)/Math.log(SC_MAX/SC_MIN)*100);}
-function vToScale(v){var x=SC_MIN*Math.pow(SC_MAX/SC_MIN,v/100);return Math.abs(x-SCALE_DEF)<SCALE_DEF*0.04?SCALE_DEF:+x.toPrecision(2);}
-function scaleTxt(){var t=10*SCALE;return "10 days \u2259 "+(t<10?t.toFixed(t<1?2:1):Math.round(t))+" s";}
-function setScale(x,store){var old=SCALE;SCALE=Math.min(SC_MAX,Math.max(SC_MIN,x));
-  try{if(store===0)localStorage.removeItem("wwwScale");else localStorage.setItem("wwwScale",String(SCALE));}catch(e){}
-  N.forEach(function(n){if(n.next!==null&&n.next!==undefined)n.next=Math.min(n.next*SCALE/old,interval(n));});
-  var o=document.getElementById("scOut"),i=document.getElementById("scIn"),r=document.getElementById("scRs");
-  if(o)o.textContent=scaleTxt();if(i){i.setAttribute("aria-valuetext",scaleTxt());if(+i.value!==scaleToV(SCALE)&&store===0)i.value=scaleToV(SCALE);}if(r)r.hidden=SCALE===SCALE_DEF;}
-function bindScale(){var i=document.getElementById("scIn"),r=document.getElementById("scRs");if(!i)return;
-  i.addEventListener("input",function(){setScale(vToScale(+i.value));});
-  r.addEventListener("click",function(){setScale(SCALE_DEF,0);i.focus();});}
+/* renewal cadence proportional to lifetime: 1 s of animation per day of certificate lifetime, floor 0.75 s */
+var SCALE=1;
 function interval(n){return Math.max(0.75,n.life/24*SCALE);}
 
 function step(dt){
