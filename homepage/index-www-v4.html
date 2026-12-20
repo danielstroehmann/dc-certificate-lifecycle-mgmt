@@ -720,7 +720,9 @@ function syncCard(){
   /* dock in the orrery corner farthest from the hovered object; corner is fixed per object so the card never jumps */
   var hb=document.getElementById("hd").getBoundingClientRect().bottom,bt=document.getElementById("bot").getBoundingClientRect().top,m=12,
       cs=[[m,hb+m],[rl-cw-m,m],[m,bt-ch-m],[rl-cw-m,bt-ch-m]];
-  if(cardCorner<0){var p=hover?pos(hover):posC(hoverCA),bd=-1;cs.forEach(function(c,i){var d=Math.hypot(c[0]+cw/2-p.x,c[1]+ch/2-p.y);if(d>bd){bd=d;cardCorner=i;}});}
+  if(cardCorner<0){var pts=[hover?pos(hover):posC(hoverCA)],bd=-1;if(hover&&hover.ca&&CAS[hover.ca])pts.push(posC(CAS[hover.ca]));
+    /* keep clear of the site AND its CA (the highlighted path): maximise the distance to the nearer of the two */
+    cs.forEach(function(c,i){var d=Math.min.apply(null,pts.map(function(p){return Math.hypot(Math.max(c[0]-p.x,0,p.x-c[0]-cw),Math.max(c[1]-p.y,0,p.y-c[1]-ch));}));if(d>bd){bd=d;cardCorner=i;}});}
   x=cs[cardCorner][0];y=cs[cardCorner][1];
   x=Math.max(8,x);y=Math.max(8,Math.min(H-ch-8,y));
   card.style.left=Math.round(x)+"px";card.style.top=Math.round(y)+"px";}
