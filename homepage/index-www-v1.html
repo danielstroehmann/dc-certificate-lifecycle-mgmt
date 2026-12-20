@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#05060b">
+<meta name="description" content="Stroehmi Demo Lab - the front door of a DigiCert demo lab. An orrery of every demo site: public sites on the internet, internal sites inside the lab perimeter, all with automated certificate lifecycle.">
+<title>Stroehmi Demo Lab</title>
+<!--
+  TRUST ORRERY (www v1, front door)
+  Art direction: a night-time orrery / astrolabe. The DigiCert ONE hub burns
+  at the centre; internal sites circle on an inner orbit, sealed by a rotating
+  dashed lab perimeter; public sites circle on the outer orbit, open to the
+  internet. Visitors (hybrid ML-KEM handshakes) stream in from the dark and
+  land on public sites - those aimed at internal ones glance off the perimeter.
+  Gold certificate pulses flow from the hub to every site. A spotlight walks
+  the index by itself. Palette: ink navy, chartreuse (public), lavender
+  (internal), warm gold (certificates). System fonts, no external requests.
+  Pauses when hidden; prefers-reduced-motion renders one still frame.
+-->
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#05060b;--snow:#eef0ff;--dim:rgba(232,236,255,.72);--faint:rgba(232,236,255,.5);--hair:rgba(232,236,255,.12);
+  --pub:#d4ff4f;--int:#b3a6ff;--gold:#ffcf7a;
+  --sans:'Avenir Next','Avenir','Segoe UI Variable Display','Segoe UI',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Helvetica,Arial,system-ui,sans-serif;
+  --mono:ui-monospace,'SF Mono','Cascadia Mono','Segoe UI Mono',Menlo,Consolas,'Liberation Mono',monospace;
+  --pad:clamp(1.1rem,3vw,2.8rem);
+}
+html{background:var(--ink);color:var(--snow);font-family:var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{min-height:100vh;min-height:100svh;overflow-x:hidden}
+#sky{position:fixed;inset:0;pointer-events:none;
+  background:
+    radial-gradient(60% 70% at 28% 55%,rgba(44,38,120,.38),transparent 70%),
+    radial-gradient(40% 40% at 90% 10%,rgba(120,150,20,.10),transparent 70%),
+    radial-gradient(50% 50% at 75% 95%,rgba(90,60,180,.16),transparent 70%),
+    linear-gradient(180deg,#070916,#04050a 70%)}
+#orr{position:fixed;inset:0;width:100%;height:100%;display:block}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 30% 50%,transparent 55%,rgba(0,0,0,.55))}
+#grain{position:fixed;inset:-50%;pointer-events:none;opacity:.06;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain 1.2s steps(4) infinite}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-4%,3%)}50%{transform:translate(3%,-2%)}75%{transform:translate(-2%,-4%)}}
+
+.wrap{position:relative;z-index:2;min-height:100vh;min-height:100svh;display:grid;
+  grid-template-columns:minmax(0,44fr) minmax(0,56fr);grid-template-rows:auto 1fr auto;
+  grid-template-areas:"head idx" "leg idx" "foot idx";padding:var(--pad);column-gap:clamp(1rem,3vw,3rem);pointer-events:none}
+.wrap a,.wrap .row,.wrap .idx{pointer-events:auto}
+
+header{grid-area:head}
+.kick{font:500 .72rem/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--faint);display:flex;align-items:center;gap:.7em}
+.kick i{width:.5rem;height:.5rem;border-radius:50%;background:var(--pub);box-shadow:0 0 12px var(--pub);animation:blink 2.4s ease-in-out infinite}
+@keyframes blink{50%{opacity:.35}}
+h1{margin-top:1.1rem;font-weight:200;font-size:clamp(2.6rem,6.2vw,5.6rem);line-height:.88;letter-spacing:-.035em}
+h1 b{display:block;font-weight:800;letter-spacing:-.045em;
+  background:linear-gradient(100deg,var(--snow) 10%,var(--pub) 45%,var(--int) 75%,var(--snow) 95%);background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 9s linear infinite}
+@keyframes sheen{to{background-position:-250% 0}}
+.lede{margin-top:1.1rem;max-width:26rem;font-size:clamp(.92rem,1.1vw,1.02rem);line-height:1.5;color:var(--dim)}
+
+.legend{grid-area:leg;align-self:end;display:flex;gap:1.4rem;flex-wrap:wrap;font:500 .7rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);padding-bottom:1rem}
+.legend span{display:flex;align-items:center;gap:.55em}
+.legend i{width:.55rem;height:.55rem;border-radius:50%}
+.legend .p i{background:var(--pub);box-shadow:0 0 10px var(--pub)}
+.legend .n i{border:1.5px solid var(--int)}
+.legend .g i{background:var(--gold);box-shadow:0 0 10px var(--gold)}
+
+footer{grid-area:foot;font:400 .68rem/1.7 var(--mono);letter-spacing:.06em;color:var(--faint)}
+footer b{color:var(--dim);font-weight:500}
+footer .sep{color:var(--gold);margin:0 .45em}
+
+.idx{grid-area:idx;align-self:center;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(1rem,2.2vw,2.2rem);
+  padding:clamp(1rem,1.8vw,1.6rem);border-radius:22px;background:linear-gradient(160deg,rgba(14,16,34,.62),rgba(6,7,16,.42));
+  border:1px solid var(--hair);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);
+  box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05)}
+.col h2{display:flex;align-items:baseline;gap:.7em;font:600 .74rem/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;padding:0 .7rem .9rem;border-bottom:1px solid var(--hair);margin-bottom:.4rem}
+.col h2 em{font-style:normal;font-weight:400;color:var(--faint);letter-spacing:.08em;text-transform:none}
+.col h2 .n{margin-left:auto;color:var(--faint);font-weight:400}
+.pub h2{color:var(--pub)}
+.int h2{color:var(--int)}
+.col ul{list-style:none}
+.row{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:.7rem;padding:.48rem .7rem;border-radius:10px;
+  color:inherit;text-decoration:none;transition:background .35s,transform .35s;opacity:0;animation:rise .8s cubic-bezier(.2,.7,.2,1) forwards}
+.row::before{content:"";position:absolute;left:0;top:22%;bottom:22%;width:2px;border-radius:2px;background:var(--c);transform:scaleY(0);transition:transform .35s}
+.pub .row{--c:var(--pub)}
+.int .row{--c:var(--int)}
+.row .f{grid-column:1/-1;font:500 .78rem/1.25 var(--mono);letter-spacing:-.01em;color:var(--snow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .f s{text-decoration:none;color:var(--faint)}
+.row .d{grid-column:1;grid-row:2;align-self:center;font-size:.76rem;line-height:1.3;color:var(--faint);margin-top:.12rem;transition:color .35s}
+.row .t{grid-row:2;grid-column:2;margin-top:.12rem;font:500 .6rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:.36em .6em;border-radius:99px;
+  border:1px solid color-mix(in srgb,var(--c) 45%,transparent);color:var(--c);white-space:nowrap}
+.row .f svg{width:.62rem;height:.72rem;margin-right:.45em;vertical-align:-1px}
+.row.on,.row:hover,.row:focus-visible{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 13%,transparent),transparent);transform:translateX(4px);outline:none}
+.row.on::before,.row:hover::before,.row:focus-visible::before{transform:scaleY(1)}
+.row.on .d,.row:hover .d{color:var(--dim)}
+a.row::after{content:"\2197";position:absolute;right:.7rem;top:.48rem;font:500 .8rem/1.25 var(--mono);color:var(--pub);opacity:0;transition:opacity .3s}
+a.row:hover::after,a.row:focus-visible::after,a.row.on::after{opacity:1}
+.row.self .f{color:var(--pub)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+
+@media (max-width:980px){
+  .wrap{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"head" "gap" "leg" "idx" "foot";row-gap:1.2rem}
+  .wrap::before{content:"";grid-area:gap;height:min(96vw,58svh)}
+  h1{font-size:clamp(2.5rem,13vw,4rem)}
+  .lede{font-size:.9rem}
+  .legend{padding-bottom:0;gap:1rem}
+  .idx{grid-template-columns:minmax(0,1fr);background:rgba(8,9,20,.78)}
+  footer{padding-bottom:1rem}
+}
+@media (min-width:981px) and (max-height:760px){.row{padding:.32rem .7rem}.row .d{font-size:.7rem}h1{font-size:clamp(2.4rem,5vw,4.2rem)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.row{opacity:1}#grain{display:none}}
+</style>
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div>
+<canvas id="orr" aria-hidden="true"></canvas>
+<div id="vig" aria-hidden="true"></div>
+<div id="grain" aria-hidden="true"></div>
+
+<div class="wrap">
+  <header>
+    <p class="kick"><i></i>www.stroehmi.work &middot; DigiCert demo lab</p>
+    <h1>Stroehmi<b>Demo Lab</b></h1>
+    <p class="lede">One orbit open to the internet, one sealed inside the lab. Every certificate in it is issued, deployed and renewed by automation.</p>
+  </header>
+
+  <div class="legend" aria-hidden="true">
+    <span class="p"><i></i>public</span><span class="n"><i></i>internal</span><span class="g"><i></i>certificate</span>
+  </div>
+
+  <nav class="idx" aria-label="Demo sites">
+    <section class="col pub"><h2>Public <em>internet</em><span class="n" id="np"></span></h2><ul id="lp"></ul></section>
+    <section class="col int"><h2>Internal <em>lab &middot; VPN</em><span class="n" id="ni"></span></h2><ul id="li"></ul></section>
+  </nav>
+
+  <footer>
+    <div><b>This page</b><span class="sep">/</span>TLS 1.3 &middot; X25519MLKEM768 hybrid key exchange &middot; CertCentral RSA 4096 via TLM agent</div>
+    <div><b>PKI</b><span class="sep">/</span>Stroehmi Enterprise CA G1 &middot; Root CA G3 &middot; S/MIME Root CA G3</div>
+  </footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var SITES=[
+ ["p","www.stroehmi.work","www","This page \u00b7 the front door","ML-KEM",1],
+ ["p","www.apache.stroehmi.work","apache","Apache, agent-automated TLS","TLM agent"],
+ ["p","pqc.apache.stroehmi.work","pqc","The Lattice Garden \u00b7 PQC cert","ML-DSA"],
+ ["p","www.nginx.stroehmi.work","nginx","nginx, agent-automated TLS","TLM agent"],
+ ["p","www.tomcat.stroehmi.work","tomcat","Tomcat keystore automation","TLM agent"],
+ ["p","www.iis.stroehmi.work","iis","IIS with SNI bindings","TLM agent"],
+ ["p","rocket.iis.stroehmi.work","rocket","IIS SNI site \u00b7 Rocket","TLM agent"],
+ ["p","racer.iis.stroehmi.work","racer","IIS SNI site \u00b7 Racer","TLM agent"],
+ ["p","certsister.iis.stroehmi.work","certsister","IIS SNI site \u00b7 Cert Sisters","TLM agent"],
+ ["p","frontdoor.kemp.stroehmi.work","frontdoor","Kemp LoadMaster to IIS","Let\u2019s Encrypt"],
+ ["p","www.terraform.stroehmi.work","terraform","Certificates as code","Terraform"],
+ ["p","www.kubernetes.stroehmi.work","k8s","k3s + cert-manager","ACME"],
+ ["i","kemp.internal.stroehmi.work","kemp","LoadMaster admin, private CA","ACME"],
+ ["i","pca.internal.stroehmi.work","pca","On-prem CA \u00b7 G3 / E1 roots","Private CA"],
+ ["i","ot-ca.internal.stroehmi.work","ot-ca","OT Issuing CA G3 \u00b7 IoT, mTLS, SSH","step-ca"],
+ ["i","demonstrator.internal.stroehmi.work","dtm","Device Trust demonstrator","DTM"],
+ ["i","frontdoor.internal.stroehmi.work","origin","IIS origin behind Kemp","Kemp"],
+ ["i","ubuntu.stm.internal.stroehmi.work","stm\u00b7linux","Code signing client \u00b7 Linux","STM"],
+ ["i","windows.stm.internal.stroehmi.work","stm\u00b7win","Code signing client \u00b7 Windows","STM"],
+ ["i","AES \u00b7 Active Directory","aes","Auto-enrollment \u00b7 Enterprise CA G1","AD CS"]
+];
+var P=[],I=[],N=[];
+var LOCK='<svg viewBox="0 0 10 12" aria-hidden="true"><rect x=".75" y="5" width="8.5" height="6.25" rx="1.4" fill="#b3a6ff"/><path d="M2.6 5V3.6a2.4 2.4 0 0 1 4.8 0V5" fill="none" stroke="#b3a6ff" stroke-width="1.3"/></svg>';
+var lp=document.getElementById("lp"),li=document.getElementById("li");
+function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
+function fq(s){var k=s.indexOf(".");return k<0||s.indexOf(" ")>=0?s:s.slice(0,k)+"<s>"+s.slice(k)+"</s>"}
+SITES.forEach(function(s,k){
+  var pub=s[0]==="p",n={k:k,pub:pub,fqdn:s[1],short:s[2],desc:s[3],tag:s[4],self:!!s[5],flash:0,gold:0,hit:0};
+  var li2=el("li"),r;
+  if(pub){r=el("a","row"+(n.self?" self":""));r.href="https://"+s[1]+"/";}else{r=el("div","row");r.setAttribute("aria-label",s[1]+" (internal, not reachable from the internet)");}
+  r.innerHTML='<span class="f">'+(pub?'':LOCK)+fq(s[1])+'</span><span class="d">'+s[3]+'</span><span class="t">'+s[4]+'</span>';
+  r.style.animationDelay=(0.35+k*0.045)+"s";
+  r.addEventListener("mouseenter",function(){hover=n;});
+  r.addEventListener("mouseleave",function(){if(hover===n)hover=null;});
+  r.addEventListener("focus",function(){hover=n;});
+  r.addEventListener("blur",function(){if(hover===n)hover=null;});
+  n.row=r;li2.appendChild(r);(pub?lp:li).appendChild(li2);
+  (pub?P:I).push(n);N.push(n);
+});
+document.getElementById("np").textContent=P.length;
+document.getElementById("ni").textContent=I.length;
+
+var cv=document.getElementById("orr"),cx=cv.getContext("2d");
+var W=0,H=0,DPR=1,C={x:0,y:0},R=200,mob=false;
+var RM=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var stars=[],hs=[],gp=[],sparks=[];
+var T=0,spot=0,spotT=0,hover=null,rotP=0,rotI=0;
+var SPOT=2.9;
+var MONO='ui-monospace,"SF Mono",Menlo,Consolas,monospace';
+
+function size(){
+  DPR=Math.min(window.devicePixelRatio||1,2);W=window.innerWidth;H=window.innerHeight;
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cx.setTransform(DPR,0,0,DPR,0,0);
+  mob=W<=980;
+  if(mob){
+    var hb=document.querySelector("header").getBoundingClientRect().bottom,lt=document.querySelector(".legend").getBoundingClientRect().top,g=lt-hb;
+    C.x=W/2;C.y=(hb+lt)/2+window.scrollY;R=Math.min(W*0.42,g*0.5)/1.42;
+  }else{
+    var top=document.querySelector("header").getBoundingClientRect().bottom+10,bot=document.querySelector(".legend").getBoundingClientRect().top-6,
+        colW=document.querySelector(".idx").getBoundingClientRect().left;
+    C.x=colW/2;C.y=(top+bot)/2;R=Math.min(colW*0.36,(bot-top)/2/1.42/0.82);
+  }
+  stars=[];var n=Math.min(220,Math.round(W*H/7000));
+  for(var i=0;i<n;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.1+0.2,p:Math.random()*6.28,s:0.4+Math.random()*1.4});
+}
+function rP(){return R}function rI(){return R*0.5}function rPer(){return R*0.74}
+function pos(n){
+  var arr=n.pub?P:I,j=arr.indexOf(n),a=(j/arr.length)*Math.PI*2+(n.pub?rotP:rotI)-Math.PI/2,r=n.pub?rP():rI();
+  var e=mob?1:0.82;
+  return {x:C.x+Math.cos(a)*r,y:C.y+Math.sin(a)*r*e,a:a};
+}
+function ell(r){cx.beginPath();cx.ellipse(C.x,C.y,r,r*(mob?1:0.82),0,0,Math.PI*2);}
+
+function spawnHS(){
+  if(hs.length>70)return;
+  var toInt=Math.random()<0.22,t=toInt?I[(Math.random()*I.length)|0]:P[(Math.random()*P.length)|0];
+  var a=Math.random()*Math.PI*2,d=R*(2.1+Math.random()*0.6);
+  hs.push({x:C.x+Math.cos(a)*d,y:C.y+Math.sin(a)*d,t:t,v:110+Math.random()*120,tr:[],dead:0,bounce:0});
+}
+function spawnGold(n){
+  n=n||N[(Math.random()*N.length)|0];
+  gp.push({n:n,u:0,v:0.55+Math.random()*0.3,bend:(Math.random()-0.5)*0.9});
+}
+function spark(x,y,col,big){sparks.push({x:x,y:y,c:col,r:0,m:big?34:20,l:1});}
+
+var acc=0,accG=0;
+function step(dt){
+  T+=dt;rotP+=dt*0.035;rotI-=dt*0.05;
+  if(!hover){spotT+=dt;if(spotT>SPOT){spotT=0;spot=(spot+1)%N.length;spawnGold(N[spot]);}}
+  acc+=dt;while(acc>0.11){acc-=0.11;spawnHS();}
+  accG+=dt;while(accG>0.75){accG-=0.75;spawnGold();}
+  var per=rPer();
+  for(var i=hs.length-1;i>=0;i--){
+    var h=hs[i];
+    if(h.dead){h.dead-=dt;h.tr.shift();if(h.dead<=0||!h.tr.length)hs.splice(i,1);continue;}
+    var p=pos(h.t),dx=p.x-h.x,dy=p.y-h.y,d=Math.hypot(dx,dy);
+    h.tr.push(h.x,h.y);if(h.tr.length>28){h.tr.shift();h.tr.shift();}
+    var sp=h.v*(1+Math.max(0,(d-R)/R)*0.8)*dt;
+    if(d<sp+3){h.t.hit=1;spark(p.x,p.y,"212,255,79",h.t.self);h.dead=0.5;continue;}
+    h.x+=dx/d*sp;h.y+=dy/d*sp;
+    if(!h.t.pub&&!h.bounce){
+      var ex=(h.x-C.x),ey=(h.y-C.y)/(mob?1:0.82);
+      if(Math.hypot(ex,ey)<per){h.bounce=1;spark(h.x,h.y,"179,166,255",false);h.dead=0.6;}
+    }
+  }
+  for(i=gp.length-1;i>=0;i--){var g=gp[i];g.u+=g.v*dt;if(g.u>=1){g.n.gold=1;spark(pos(g.n).x,pos(g.n).y,"255,207,122",true);gp.splice(i,1);}}
+  for(i=sparks.length-1;i>=0;i--){var s=sparks[i];s.l-=dt*1.6;s.r+=(s.m-s.r)*dt*4;if(s.l<=0)sparks.splice(i,1);}
+  N.forEach(function(n){n.hit=Math.max(0,n.hit-dt*1.4);n.gold=Math.max(0,n.gold-dt*0.8);});
+}
+
+function ringText(txt,r,rot,col,sz){
+  cx.save();cx.font="500 "+sz+"px "+MONO;cx.fillStyle=col;cx.textAlign="center";cx.textBaseline="middle";
+  var e=mob?1:0.82,n=txt.length,step=(sz*0.78)/r;
+  for(var i=0;i<n;i++){
+    var a=rot+i*step;cx.save();cx.translate(C.x+Math.cos(a)*r,C.y+Math.sin(a)*r*e);cx.rotate(a+Math.PI/2);cx.fillText(txt[i],0,0);cx.restore();
+  }
+  cx.restore();
+}
+function ticks(r,n,len,col,rot){
+  var e=mob?1:0.82;cx.strokeStyle=col;cx.lineWidth=1;cx.beginPath();
+  for(var i=0;i<n;i++){var a=rot+i/n*Math.PI*2,c=Math.cos(a),s=Math.sin(a),L=(i%5===0)?len*2:len;
+    cx.moveTo(C.x+c*r,C.y+s*r*e);cx.lineTo(C.x+c*(r+L),C.y+s*(r+L)*e);}
+  cx.stroke();
+}
+
+function draw(){
+  cx.clearRect(0,0,W,H);
+  // stars
+  for(var i=0;i<stars.length;i++){var s=stars[i];var a=0.25+0.5*(0.5+0.5*Math.sin(T*s.s+s.p));cx.fillStyle="rgba(230,234,255,"+a.toFixed(3)+")";cx.fillRect(s.x,s.y,s.r,s.r);}
+  var cur=hover||N[spot];
+  // outer halo rings
+  cx.lineWidth=1;
+  cx.strokeStyle="rgba(232,236,255,.06)";ell(R*1.42);cx.stroke();
+  ticks(R*1.42,120,3,"rgba(232,236,255,.13)",rotP*0.5);
+  if(!mob||W>360)ringText("INTERNET \u00b7 PUBLIC ORBIT \u00b7 TLS 1.3 \u00b7 X25519MLKEM768 \u00b7 CERTCENTRAL \u00b7 LET\u2019S ENCRYPT \u00b7 ACME \u00b7",R*1.27,-rotP*0.6,"rgba(212,255,79,.3)",mob?8:9.5);
+  // public orbit
+  cx.strokeStyle="rgba(212,255,79,.22)";ell(rP());cx.stroke();
+  // perimeter
+  cx.save();cx.setLineDash([2,7]);cx.lineDashOffset=-T*8;cx.strokeStyle="rgba(179,166,255,.55)";cx.lineWidth=1.4;ell(rPer());cx.stroke();cx.restore();
+  var gr=cx.createRadialGradient(C.x,C.y,0,C.x,C.y,rPer());gr.addColorStop(0,"rgba(120,100,255,.10)");gr.addColorStop(1,"rgba(120,100,255,.02)");
+  cx.fillStyle=gr;ell(rPer());cx.fill();
+  ringText("LAB PERIMETER \u00b7 VPN ONLY \u00b7 PRIVATE CA \u00b7",rPer()*1.1,rotI*0.8+1.2,"rgba(179,166,255,.45)",mob?7:8);
+  cx.strokeStyle="rgba(179,166,255,.22)";ell(rI());cx.stroke();
+  ticks(rI()*0.62,60,2,"rgba(255,207,122,.2)",-rotI);
+  // spokes to all nodes (faint) and spotlight beam
+  N.forEach(function(n){var p=pos(n);cx.strokeStyle=n.pub?"rgba(212,255,79,.05)":"rgba(179,166,255,.07)";cx.beginPath();cx.moveTo(C.x,C.y);cx.lineTo(p.x,p.y);cx.stroke();});
+  if(cur){
+    var pc=pos(cur),lg=cx.createLinearGradient(C.x,C.y,pc.x,pc.y),col=cur.pub?"212,255,79":"179,166,255";
+    lg.addColorStop(0,"rgba(255,207,122,.0)");lg.addColorStop(1,"rgba("+col+",.75)");
+    cx.strokeStyle=lg;cx.lineWidth=1.6;cx.beginPath();cx.moveTo(C.x,C.y);cx.lineTo(pc.x,pc.y);cx.stroke();cx.lineWidth=1;
+  }
+  // handshake trails
+  cx.lineCap="round";
+  for(i=0;i<hs.length;i++){
+    var h=hs[i],tr=h.tr,L=tr.length;if(L<4)continue;
+    var c=h.t.pub?"212,255,79":"179,166,255";
+    for(var k=2;k<L;k+=2){var al=(k/L)*(h.dead?Math.max(0,h.dead*1.6):1)*0.75;cx.strokeStyle="rgba("+c+","+al.toFixed(3)+")";cx.lineWidth=0.4+k/L*1.4;cx.beginPath();cx.moveTo(tr[k-2],tr[k-1]);cx.lineTo(tr[k],tr[k+1]||tr[k-1]);cx.stroke();}
+    if(!h.dead){cx.fillStyle="rgba("+c+",.95)";cx.beginPath();cx.arc(h.x,h.y,1.6,0,6.283);cx.fill();}
+  }
+  // gold certificate pulses
+  for(i=0;i<gp.length;i++){
+    var g=gp[i],p2=pos(g.n),mx=(C.x+p2.x)/2-(p2.y-C.y)*g.bend*0.5,my=(C.y+p2.y)/2+(p2.x-C.x)*g.bend*0.5;
+    cx.strokeStyle="rgba(255,207,122,.12)";cx.beginPath();cx.moveTo(C.x,C.y);cx.quadraticCurveTo(mx,my,p2.x,p2.y);cx.stroke();
+    for(var q=0;q<6;q++){var u=Math.max(0,g.u-q*0.025),v=1-u;var x=v*v*C.x+2*v*u*mx+u*u*p2.x,y=v*v*C.y+2*v*u*my+u*u*p2.y;
+      cx.fillStyle="rgba(255,207,122,"+(0.9-q*0.14).toFixed(2)+")";cx.beginPath();cx.arc(x,y,2.4-q*0.3,0,6.283);cx.fill();}
+  }
+  // sparks
+  for(i=0;i<sparks.length;i++){var sp=sparks[i];cx.strokeStyle="rgba("+sp.c+","+(sp.l*0.8).toFixed(3)+")";cx.lineWidth=1.2;cx.beginPath();cx.arc(sp.x,sp.y,sp.r,0,6.283);cx.stroke();}
+  cx.lineWidth=1;
+  // nodes
+  cx.textBaseline="middle";
+  N.forEach(function(n){
+    var p=pos(n),on=n===cur,c=n.pub?"212,255,79":"179,166,255",r=(n.pub?4.2:3.6)+(n.self?1.6:0)+(on?1.8:0)+n.hit*1.5;
+    if(n.gold>0||on){var gl=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,r*6);gl.addColorStop(0,"rgba("+(n.gold>0.3?"255,207,122":c)+","+(0.35*Math.max(n.gold,on?0.8:0)).toFixed(3)+")");gl.addColorStop(1,"rgba("+c+",0)");cx.fillStyle=gl;cx.beginPath();cx.arc(p.x,p.y,r*6,0,6.283);cx.fill();}
+    if(n.pub){cx.fillStyle="rgba("+c+",1)";cx.beginPath();cx.arc(p.x,p.y,r,0,6.283);cx.fill();}
+    else{cx.fillStyle="#0b0b1c";cx.strokeStyle="rgba("+c+",1)";cx.lineWidth=1.5;cx.beginPath();cx.arc(p.x,p.y,r,0,6.283);cx.fill();cx.stroke();cx.lineWidth=1;}
+    if(n.self){cx.strokeStyle="rgba(212,255,79,.5)";cx.beginPath();cx.arc(p.x,p.y,r+5+Math.sin(T*3)*1.5,0,6.283);cx.stroke();}
+    if(on){cx.strokeStyle="rgba("+c+",.8)";cx.beginPath();cx.arc(p.x,p.y,r+9,T*2,T*2+4.4);cx.stroke();}
+    if(!mob){
+      var ca=Math.cos(p.a),off=r+(n.pub?12:9);
+      cx.font=(on?"600 12px ":"500 10.5px ")+MONO;cx.textAlign=ca>0.25?"left":ca<-0.25?"right":"center";
+      var ly=p.y+Math.sin(p.a)*off*(Math.abs(ca)<=0.25?1:0.6);
+      cx.fillStyle=on?"rgba(238,240,255,1)":"rgba("+c+","+(n.pub?0.7:0.65)+")";
+      cx.fillText(n.short,p.x+ca*off,ly);
+    }
+  });
+  // hub
+  var pulse=0.5+0.5*Math.sin(T*1.6);
+  var hg=cx.createRadialGradient(C.x,C.y,0,C.x,C.y,R*0.36);hg.addColorStop(0,"rgba(255,226,170,.9)");hg.addColorStop(0.18,"rgba(255,207,122,.35)");hg.addColorStop(1,"rgba(255,207,122,0)");
+  cx.fillStyle=hg;cx.beginPath();cx.arc(C.x,C.y,R*0.36,0,6.283);cx.fill();
+  for(i=0;i<3;i++){var a3=T*0.6+i*2.094,rr=R*0.11;cx.fillStyle="rgba(255,240,210,.9)";cx.beginPath();cx.arc(C.x+Math.cos(a3)*rr,C.y+Math.sin(a3)*rr*0.6,1.6,0,6.283);cx.fill();}
+  cx.strokeStyle="rgba(255,207,122,"+(0.3+pulse*0.3).toFixed(3)+")";cx.beginPath();cx.arc(C.x,C.y,R*0.07+pulse*3,0,6.283);cx.stroke();
+  cx.fillStyle="#fff6e4";cx.beginPath();cx.arc(C.x,C.y,R*0.035+2,0,6.283);cx.fill();
+}
+
+// node hover on canvas (desktop)
+window.addEventListener("mousemove",function(e){
+  if(mob)return;var best=null,bd=14;
+  N.forEach(function(n){var p=pos(n),d=Math.hypot(p.x-e.clientX,p.y-e.clientY);if(d<bd){bd=d;best=n;}});
+  if(best){hover=best;cvHover=true;document.body.style.cursor=best.pub?"pointer":"default";}
+  else if(cvHover){hover=null;cvHover=false;document.body.style.cursor="";}
+});
+var cvHover=false;
+window.addEventListener("click",function(e){if(cvHover&&hover&&hover.pub&&e.target.closest&&!e.target.closest("a"))location.href="https://"+hover.fqdn+"/";});
+
+var lastOn=null;
+function sync(){var cur=hover||N[spot];if(cur!==lastOn){if(lastOn)lastOn.row.classList.remove("on");cur.row.classList.add("on");lastOn=cur;}}
+
+var last=0,raf=0;
+function frame(ts){
+  var dt=last?Math.min(0.05,(ts-last)/1000):0.016;last=ts;
+  step(dt);draw();sync();raf=requestAnimationFrame(frame);
+}
+function start(){if(!raf&&!RM){last=0;raf=requestAnimationFrame(frame);}}
+function stop(){if(raf){cancelAnimationFrame(raf);raf=0;}}
+document.addEventListener("visibilitychange",function(){document.hidden?stop():start();});
+window.addEventListener("resize",function(){size();if(RM){draw();sync();}});
+window.addEventListener("scroll",function(){if(mob&&RM)draw();},{passive:true});
+
+size();
+var tq=/[?&]t=([\d.]+)/.exec(location.search),warm=tq?parseFloat(tq[1]):5;
+for(var w=0;w<warm*30;w++)step(1/30);
+draw();sync();start();
+})();
+</script>
+</body>
+</html>
