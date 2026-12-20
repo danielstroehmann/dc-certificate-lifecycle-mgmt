@@ -97,7 +97,7 @@ footer div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   font:600 .66rem/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--snow)}
 .grp h2 em{font-style:normal;font-weight:400;letter-spacing:.04em;text-transform:none;color:var(--mute)}
 .grp h2 .n{margin-left:auto;font-weight:400;color:var(--mute);letter-spacing:0}
-.grp.int h2{color:var(--int)}
+.grp.int h2{color:var(--int)}.grp.ot h2{color:#3ef0b0}
 .grp ul{list-style:none}
 .row{position:relative;display:grid;grid-template-columns:1.25rem minmax(0,1fr) 2.6rem .9rem;column-gap:.5rem;align-items:center;padding:.16rem .4rem;border-radius:7px;color:inherit;text-decoration:none;font-size:.8125rem;line-height:1.3;transition:background .3s,opacity .3s}
 .row::before{content:"";position:absolute;left:0;top:22%;bottom:22%;width:2px;border-radius:2px;background:var(--c);opacity:0;transition:opacity .3s}
@@ -199,6 +199,7 @@ dialog.pki::backdrop{background:rgba(3,4,8,.95)}
   <div class="rh"><button type="button" class="rt" id="rt" aria-controls="idx" aria-expanded="true" title="Collapse list"><span aria-hidden="true">&rsaquo;</span><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Toggle site list</span></button><span>Sites &middot; .stroehmi.work</span></div>
   <section class="grp pub"><h2>Public <em>internet</em><span class="n" id="np"></span></h2><ul id="lp"></ul></section>
   <section class="grp int"><h2>Internal <em>VPN only</em><span class="n" id="ni"></span></h2><ul id="li"></ul></section>
+  <section class="grp ot"><h2>OT <em>VPN only</em><span class="n" id="no"></span></h2><ul id="lo"></ul></section>
 </nav>
 
 <div id="bot">
@@ -242,6 +243,7 @@ var TECH={
  terraform:{l:"Terraform",d:"M2 2.2l6.3 3.6v7.3L2 9.5ZM9.3 6.4l6.3 3.6v7.3l-6.3-3.6ZM16.6 10l5.4-3.1v7.3l-5.4 3.1ZM9.3 14.7l6.3 3.6v5.5l-6.3-3.6Z"},
  k8s:{l:"Kubernetes",d:hept(11,4.2)},
  pca:{l:"DigiCert Private CA",s:"Private CA",d:"M12 1.8L20.6 5.1V11.2C20.6 16.6 17 20.7 12 22.4C7 20.7 3.4 16.6 3.4 11.2V5.1Z"+CIRC(12,11,2.4)},
+ plc:{l:"PLC (SPS) \u00b7 OPC UA",s:"PLC",d:"M2 5h20v14H2ZM4 7v10h3.4V7ZM9.4 7v10h3.4V7ZM14.8 7v4.2H20V7ZM14.8 13.2V17h2.2v-3.8ZM17.8 13.2V17H20v-3.8Z"},
  stepca:{l:"step-ca",d:"M12 1L14.7 9.3L23 12L14.7 14.7L12 23L9.3 14.7L1 12L9.3 9.3Z"},
  docker:{l:"Docker / Caddy",s:"Docker/Caddy",d:"M2 12h20c-.6 5.4-4.8 9.4-10.4 9.4C6.6 21.4 2.6 17.8 2 12ZM4.6 7.4h4.2v3.6H4.6ZM9.9 7.4h4.2v3.6H9.9ZM15.2 7.4h4.2v3.6h-4.2ZM9.9 2.7h4.2v3.6H9.9Z"},
  ad:{l:"Active Directory",s:"AD",d:CIRC(12,6,4)+CIRC(5,17.5,4)+CIRC(19,17.5,4)},
@@ -252,7 +254,8 @@ var METH={
  acme:{l:"ACME",c:"#3fe0ff"},
  sensor:{l:"TLM sensor \u00b7 connector",c:"#ff9a6b"},
  api:{l:"API \u00b7 Terraform",c:"#ff6fd8"},
- own:{l:"self-issued",c:"#b48cff"},
+ own:{l:"issued by own CA",c:"#b48cff"},
+ scep:{l:"SCEP",c:"#3ef0b0"},
  auto:{l:"AD auto-enroll",c:"#5cf2a8"},
  manual:{l:"manual",c:"#9aa3c0"},
  none:{l:"no TLS",c:"#cfd3e6"}
@@ -285,6 +288,7 @@ var META=[
  ["pca","i","pca.internal.stroehmi.work","pca","acme","Private CA (standalone)","local PCA ACME \u00b7 certbot","pca"],
  ["ot-ca","i","ot-ca.internal.stroehmi.work","stepca","own","","own CA","ot-ca"],
  ["demonstrator","i","demonstrator.internal.stroehmi.work","docker","acme","","certbot \u00b7 Internal Servers CA G3","dtm"],
+ ["sps-01","o","sps-01.ot.internal.stroehmi.work","plc","scep","PLC (SPS) \u00b7 OPC UA + HTTPS","fake PLC \u00b7 SCEP \u00b7 OT Issuing CA G3","sps-01"],
  ["frontdoor","i","frontdoor.internal.stroehmi.work","iis","agent","IIS behind Kemp","Internal Servers CA G3","Kemp backend"],
 ];
 var MIDX={};META.forEach(function(m){MIDX[m[0]]=m;});
@@ -336,7 +340,7 @@ function ringSVG(c){return '<svg viewBox="0 0 16 16" aria-hidden="true"><circle 
 function fq(s){if(s.indexOf(" ")>=0)return esc(s);s=s.replace(/\.?stroehmi\.work$/,"");if(!s)return "<s>stroehmi.work</s>";var k=s.indexOf(".");return k<0?esc(s):esc(s.slice(0,k))+"<s>"+esc(s.slice(k))+"</s>";}
 
 /* ---------- state ---------- */
-var NODES={},CAS={},N=[],P=[],I=[],CL=[],CO=[],CI=[],CH=[],CB=[];
+var NODES={},CAS={},N=[],P=[],I=[],O=[],CL=[],CO=[],CI=[],CH=[],CB=[];
 /* the core roots: always drawn; G1 doubles as the issuer of the sites it signs */
 var CORE3={key:"\u0000core3",fam:"g3",cn:"Stroehmi Root CA G3",org:"Stroehmi",sites:[],sh:0,core:1,al:1,flash:0,a:0,ta:0};
 var CORE1={key:"Stroehmi Enterprise CA G1",fam:"g1",cn:"Stroehmi Enterprise CA G1",org:"",sites:[],sh:0,core:1,al:1,flash:0,a:0,ta:0};
@@ -353,20 +357,20 @@ Object.keys(CAT).forEach(function(k){var c=CAT[k];if(c.pk)c.par=c.pk===G3R?CORE3
 /* Product Root E1 is in no trust store: it orbits the core apart, with a dashed rim */
 CAT[E1R].nts=1;
 function rE1(){return R*0.19}
-var lp=document.getElementById("lp"),li=document.getElementById("li"),idx=document.getElementById("idx"),leg=document.getElementById("leg");
+var lp=document.getElementById("lp"),li=document.getElementById("li"),lo=document.getElementById("lo"),idx=document.getElementById("idx"),leg=document.getElementById("leg");
 var hover=null,hsrc="",tapped=null,hoverCA=null,flt=null,lastKey="",haveLive=false;
 var P2={};Object.keys(TECH).forEach(function(k){try{P2[k]=new Path2D(TECH[k].d);}catch(e){}});
 
 function build(d){
   var st={},sites=(d&&d.sites)||[];sites.forEach(function(s){if(s&&s.id)st[s.id]=s;});
   var list=META.slice();
-  sites.forEach(function(s){if(s&&s.id&&!MIDX[s.id])list.push([s.id,s.visibility==="internal"?"i":"p",s.fqdn||s.id,"unk","none","",s.issuer_org||"",(s.fqdn||s.id).split(".")[0]]);});
-  var seen={};P=[];I=[];
+  sites.forEach(function(s){if(s&&s.id&&!MIDX[s.id])list.push([s.id,s.visibility==="internal"?"i":s.visibility==="ot"?"o":"p",s.fqdn||s.id,"unk","none","",s.issuer_org||"",(s.fqdn||s.id).split(".")[0]]);});
+  var seen={};P=[];I=[];O=[];
   list.forEach(function(m){
     var id=m[0],s=st[id]||null,n=NODES[id];
     if(!n){n=NODES[id]={id:id,a:null,al:0,flash:0,next:null};}
     seen[id]=1;
-    n.pub=m[1]==="p";n.fqdn=(s&&s.fqdn)||m[2];n.tech=TECH[m[3]]?m[3]:"unk";n.meth=METH[m[4]]?m[4]:"none";n.techL=m[5]||TECH[n.tech].l;n.note=m[6];n.short=m[7];n.self=!!m[8];n.notls=!!m[9];
+    n.pub=m[1]==="p";n.ot=m[1]==="o";n.fqdn=(s&&s.fqdn)||m[2];n.tech=TECH[m[3]]?m[3]:"unk";n.meth=METH[m[4]]?m[4]:"none";n.techL=m[5]||TECH[n.tech].l;n.note=m[6];n.short=m[7];n.self=!!m[8];n.notls=!!m[9];
     n.s=s;n.down=!!(s&&s.reachable===false);n.missing=!s&&!n.notls;
     n.days=s&&typeof s.days_left==="number"?s.days_left:null;
     /* status from hours left vs. lifetime: a 24 h cert with hours left is healthy */
@@ -377,12 +381,13 @@ function build(d){
     n.fam=s&&s.issuer&&!n.down?family(s):null;
     n.ca=n.fam?(n.fam==="self"?"\u0000self":s.issuer):null;
     n.col=n.down?RED:METH[n.meth].c;n.rgb=rgb(n.col);
-    (n.pub?P:I).push(n);
+    (n.pub?P:n.ot?O:I).push(n);
   });
   Object.keys(NODES).forEach(function(k){if(!seen[k])delete NODES[k];});
-  N=P.concat(I);
+  N=P.concat(I,O);
   P.forEach(function(n,j){n.ta=j/P.length*Math.PI*2;if(n.a===null)n.a=n.ta;});
   I.forEach(function(n,j){n.ta=j/I.length*Math.PI*2+0.3;if(n.a===null)n.a=n.ta;});
+  O.forEach(function(n,j){n.ta=j/O.length*Math.PI*2+1.9;if(n.a===null)n.a=n.ta;});
   /* CA bodies from distinct live issuers */
   var cs={};CORE1.sites=[];Object.keys(CAT).forEach(function(k){CAT[k].sites=[];});
   N.forEach(function(n){if(!n.ca)return;var c=cs[n.ca];
@@ -409,12 +414,12 @@ function build(d){
 
 function fmtH(h,left){var r=left?Math.floor:Math.round;if(h<48)return Math.max(0,r(h))+" h";if(h<730*24||left)return r(h/24)+" d";return Math.round(h/8760)+" y";}
 function dayText(n){if(n.down)return "offline";if(n.hl===null)return "";if(n.hl<=0)return "expired";return fmtH(n.hl,1)+' <u>/ '+fmtH(n.life)+'</u>';}
-function railName(n){var f=n.fqdn;if(f.indexOf(" ")>=0)return f.split(" ")[0];return f.replace(/\.internal\.stroehmi\.work$/,"").replace(/\.?stroehmi\.work$/,"")||"www";}
+function railName(n){var f=n.fqdn;if(f.indexOf(" ")>=0)return f.split(" ")[0];return f.replace(/\.ot\.internal\.stroehmi\.work$/,"").replace(/\.internal\.stroehmi\.work$/,"").replace(/\.?stroehmi\.work$/,"")||"www";}
 function rowLabel(n){var s=n.s,t=railName(n)+", "+n.techL+", "+METH[n.meth].l;
   if(n.notls)return t+", no TLS endpoint";if(n.missing)return t+", no status";if(n.down)return t+", offline";
   return t+", "+(s.issuer||"")+", "+prettyKey(s.key)+", "+prettyKex(s.kex)+", "+dayText(n).replace(/<[^>]+>/g,"");}
 function renderRows(){
-  lp.textContent="";li.textContent="";
+  lp.textContent="";li.textContent="";lo.textContent="";
   N.forEach(function(n){
     var li2=document.createElement("li"),r;
     if(n.pub){r=document.createElement("a");r.href="https://"+n.fqdn+"/";}
@@ -434,10 +439,11 @@ function renderRows(){
     r.addEventListener("focus",function(){hover=n;hsrc="row";});
     r.addEventListener("blur",function(){if(hover===n)hover=null;});
     r.addEventListener("click",function(e){if(mob&&tapped!==n){e.preventDefault();tapped=n;hover=n;hsrc="row";}});
-    n.row=r;li2.appendChild(r);(n.pub?lp:li).appendChild(li2);
+    n.row=r;li2.appendChild(r);(n.pub?lp:n.ot?lo:li).appendChild(li2);
   });
   document.getElementById("np").textContent=P.length;
   document.getElementById("ni").textContent=I.length;
+  document.getElementById("no").textContent=O.length;
   applyFilter();
 }
 function lgItem(cls,key,inner,style,title){return '<span class="lg '+cls+'" data-f="'+key+'"'+(style?' style="'+style+'"':'')+(title?' title="'+esc(title)+'"':'')+'>'+inner+'</span>';}
@@ -481,7 +487,7 @@ var cv=document.getElementById("orr"),cx=cv.getContext("2d");
 var US=1,W=0,H=0,DPR=1,C={x:0,y:0},R=200,mob=false,E=0.72,XM=0,YT=0;
 var RM=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 var bub=[];
-var T=0,rotP=0,rotI=0,rotC=0,rotH=0,rotK=0;
+var T=0,rotP=0,rotI=0,rotO=0,rotC=0,rotH=0,rotK=0;
 var MONO='ui-monospace,"SF Mono",Menlo,Consolas,monospace';
 var SANS_C=(getComputedStyle(document.documentElement).getPropertyValue("--sans")||"").trim()||"sans-serif";
 
@@ -494,7 +500,8 @@ function size(){
   else{var top=8,bot=document.getElementById("bot").getBoundingClientRect().top-4;XM=idx.getBoundingClientRect().left;YT=hb+14;C.x=XM/2;C.y=(top+bot)/2+4;R=Math.max(60,Math.min(XM/2/1.4,(bot-top)/2/1.4/E));US=Math.max(1,Math.min(1.5,R/420));}
 }
 function rK(){return R*0.085}function rC(){return R*0.30}function rI(){return R*0.56}function rPer(){return R*0.78}function rP(){return R}function rX(){return R*1.16}function rH(){return R*1.34}function rO(){return R*1.6}
-function pos(n){var a=n.a+(n.pub?rotP:rotI)-Math.PI/2,r=n.pub?rP():rI();return {x:C.x+Math.cos(a)*r,y:C.y+Math.sin(a)*r*E,a:a,z:Math.sin(a)};}
+function rOT(){return R*0.67}
+function pos(n){var a=n.a+(n.pub?rotP:n.ot?rotO:rotI)-Math.PI/2,r=n.pub?rP():n.ot?rOT():rI();return {x:C.x+Math.cos(a)*r,y:C.y+Math.sin(a)*r*E,a:a,z:Math.sin(a)};}
 function posC(c){
   if(c.out){var o=c.a+rotH,x=C.x+Math.cos(o)*rH(),y=C.y+Math.sin(o)*rH()*E;return {x:x,y:y,a:o,z:-1};}
   if(c.sh===0){
@@ -512,7 +519,7 @@ var SCALE=0.2;
 function interval(n){return Math.max(0.75,n.life/24*SCALE);}
 
 function step(dt){
-  T+=dt;rotP+=dt*0.008;rotI+=dt*0.014;rotC+=dt*0.024;rotH+=dt*0.012;if(!coreHold())rotK+=dt*0.09;
+  T+=dt;rotP+=dt*0.008;rotI+=dt*0.014;rotO+=dt*0.011;rotC+=dt*0.024;rotH+=dt*0.012;if(!coreHold())rotK+=dt*0.09;
   var k=Math.min(1,dt*1.2);
   N.forEach(function(n){n.a+=wrap(n.ta-n.a)*k;n.al+=(1-n.al)*k;n.flash=Math.max(0,n.flash-dt*1.5);});
   CB.forEach(function(c){c.a+=wrap(c.ta-c.a)*k;c.al+=(1-c.al)*k;c.flash=Math.max(0,c.flash-dt*2);});
@@ -615,6 +622,9 @@ function draw(){
   /* internal shell + private CA shell */
   cx.strokeStyle="rgba(179,166,255,.34)";cx.lineWidth=1.2;ell(rI());cx.stroke();
   shellName("INTERNAL SITES",rI()+(mob?7:9),"rgba(179,166,255,.6)",ns);
+  /* OT layer: devices enrolled from the OT Issuing CA G3 (inside the VPN perimeter) */
+  cx.save();cx.setLineDash([3,4]);cx.strokeStyle="rgba(62,240,176,.38)";cx.lineWidth=1.2;ell(rOT());cx.stroke();cx.restore();cx.lineWidth=1;
+  shellName("OT",rOT()+(mob?7:9),"rgba(62,240,176,.65)",ns);
   cx.strokeStyle="rgba(244,236,216,.3)";ell(rC());cx.stroke();cx.lineWidth=1;
   shellName("INTERNAL CAS",rC()+(mob?6:8),"rgba(244,236,216,.5)",ns);
   /* core: faint shared orbit of the trusted roots; Product Root E1 on its own dotted orbit */
@@ -667,7 +677,7 @@ function draw(){
   methLabels(hiL);
 }
 /* enrollment method on highlighted trust lines: one pill per line (<= 6), else one per CA + method near the CA */
-var MSHORT={agent:"Agent",acme:"ACME",api:"API",sensor:"Sensor",own:"self-issued",auto:"AD auto-enroll",manual:"manual"};
+var MSHORT={agent:"Agent",acme:"ACME",api:"API",sensor:"Sensor",own:"own CA",scep:"SCEP",auto:"AD auto-enroll",manual:"manual"};
 function methPill(t,col,x,y){
   cx.font="600 11px "+SANS_C;var w=cx.measureText(t).width+12,h=17;
   x=Math.max(w/2+2,Math.min(W-w/2-2,x));y=Math.max(h/2+2,Math.min(H-h/2-2,y));
@@ -721,7 +731,7 @@ function cardNode(n){
   }
   if(n.note)o+=dd2("Note",esc(n.note),"mu");
   o+='</dl>';
-  if(!n.pub)o+='<span class="op">Internal \u00b7 not reachable from the internet</span>';
+  if(!n.pub)o+='<span class="op">'+(n.ot?"OT":"Internal")+' \u00b7 not reachable from the internet</span>';
   else if(mob)o+='<span class="op">Tap again to open</span>';
   return o;}
 function cardCA(c){
