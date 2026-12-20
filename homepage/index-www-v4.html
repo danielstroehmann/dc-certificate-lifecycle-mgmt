@@ -190,7 +190,7 @@ dialog.pki::backdrop{background:rgba(3,4,8,.95)}
 
 <header id="hd">
   
-  <h1>Stroehmi<b>PKI</b><button type="button" class="info" id="infoBtn" aria-haspopup="dialog" aria-controls="pkiDlg" title="Root CA G3 and Enterprise CA G1 form a binary star at the core. Internal CAs orbit on the inner shell, internal sites behind the VPN perimeter, public sites further out, then the ICAs hosted on DigiCert ONE; public CAs sit on the outer dashed shell. Click for the PKI hierarchy and use cases.">i<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">PKI information</span></button></h1>
+  <h1>Stroehmi<b>PKI</b><button type="button" class="info" id="infoBtn" aria-haspopup="dialog" aria-controls="pkiDlg" title="Root CA G3 and Enterprise CA G1 form a binary star at the core. Internal CAs orbit on the inner shell, internal sites behind the VPN perimeter, public sites further out; ICAs hosted on DigiCert ONE and public DigiCert CAs sit on the outer dashed shell. Hover a root to light the ICAs it signed. Click for the PKI hierarchy and use cases.">i<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">PKI information</span></button></h1>
   <p class="lede">Shape = technology &middot; colour = enrollment &middot; hover a site for details</p>
 </header>
 <div id="sp" aria-hidden="true"></div>
@@ -307,20 +307,20 @@ function family(s){
   if(/stroehmi/i.test(is)&&/E1\b/.test(is))return "e1";
   return "other";
 }
-/* shell of a CA: 0 core (Enterprise CA G1), 1 internal, 2 hosted on DigiCert ONE, 3 public (outer dashed shell) */
+/* shell of a CA: 0 core (Enterprise CA G1), 1 internal, 3 outer dashed shell (hosted on DigiCert ONE + public DigiCert CAs) */
 var HOSTED=/s\/?mime|code signing|devices|ml-dsa|product|firmware|services/i;
 function shellOf(c){
   if(c.fam==="g1")return 0;
   if(FAM[c.fam].out||(c.fam==="other"&&c.org&&!/stroehmi|digicert one/i.test(c.org)))return 3;
   if(c.fam==="self")return 1;
-  return (/digicert one/i.test(c.org)||HOSTED.test(c.cn))?2:1;
+  return (/digicert one/i.test(c.org)||HOSTED.test(c.cn))?3:1;
 }
-var SHN=["core","internal CA shell","hosted on DigiCert ONE","public CA, outer dashed shell"];
+var SHN=["core","internal CA shell (on-prem)","","DigiCert hosted CAs, outer dashed shell"];
 function caShort(cn,fam){if(fam==="self")return "self-signed";if(fam==="le")return "Let\u2019s Encrypt "+cn;return cn.replace(/^Stroehmi\s+/,"");}
 /* short tag for a private CA planet on the canvas */
 function caTag(c){if(c.fam==="self")return "self-signed";
-  var s=c.cn.replace(/^Stroehmi\s+/,"").replace(/\b(Issuing|Test|Internal|Root)\s+/g,"").replace(/\s*\bCA\b/,"").replace(/\s+/g," ").trim();
-  return s.length>16?s.slice(0,15)+"\u2026":s;}
+  var s=c.cn.replace(/^Stroehmi\s+/,"").replace(c.root?/\b(Issuing|Test|Internal)\s+/g:/\b(Issuing|Test|Internal|Root)\s+/g,"").replace(/\s*\bCA\b/,"").replace(/\s+/g," ").trim();
+  return s.length>20?s.slice(0,19)+"\u2026":s;}
 /* svg builders (24-unit glyph box, same geometry as canvas) */
 function nodeSVG(n){
   var o='<svg viewBox="-6 -6 36 36" aria-hidden="true">';
@@ -341,6 +341,16 @@ var NODES={},CAS={},N=[],P=[],I=[],CL=[],CO=[],CI=[],CH=[],CB=[];
 /* the binary star: always drawn; G1 doubles as the issuer of the sites it signs */
 var CORE3={key:"\u0000core3",fam:"g3",cn:"Stroehmi Root CA G3",org:"Stroehmi",sites:[],sh:0,core:1,al:1,flash:0,a:0,ta:0};
 var CORE1={key:"Stroehmi Enterprise CA G1",fam:"g1",cn:"Stroehmi Enterprise CA G1",org:"",sites:[],sh:0,core:1,al:1,flash:0,a:0,ta:0};
+CORE3.root=CORE1.root=1;
+/* every Stroehmi CA, also those that issue no site yet: cn, family, shell (1 internal on-prem, 3 hosted on DigiCert ONE), parent root, is root */
+var G3R="\u0000core3",SMR="Stroehmi SMIME Root CA G3",E1R="Stroehmi Product Root CA E1";
+var CATD=[[SMR,"g3",1,null,1],[E1R,"e1",1,null,1],
+ ["Stroehmi Internal Servers CA G3","g3",1,G3R],["Stroehmi Internal Users CA G3","g3",1,G3R],["Stroehmi OT Issuing CA G3","g3",1,G3R],
+ ["Stroehmi Internal Code Signing CA G3","g3",3,G3R],["Stroehmi Internal Devices CA G3","g3",3,G3R],["Stroehmi ML-DSA Test CA G3","g3",3,G3R],
+ ["Stroehmi Internal SMIME CA G3","g3",3,SMR],
+ ["Stroehmi Product Devices CA E1","e1",3,E1R],["Stroehmi Product Firmware Signing CA E1","e1",3,E1R],["Stroehmi Product Services CA E1","e1",3,E1R],["Stroehmi ML-DSA Test CA E1","e1",3,E1R]];
+var CAT={};CATD.forEach(function(d){CAT[d[0]]={key:d[0],cn:d[0],fam:d[1],sh:d[2],pk:d[3],root:d[4]?1:0,org:"Stroehmi",sites:[],a:null,al:1,flash:0,cat:1};});
+Object.keys(CAT).forEach(function(k){var c=CAT[k];if(c.pk)c.par=c.pk===G3R?CORE3:CAT[c.pk];});
 var lp=document.getElementById("lp"),li=document.getElementById("li"),idx=document.getElementById("idx"),leg=document.getElementById("leg");
 var hover=null,hsrc="",tapped=null,hoverCA=null,flt=null,lastKey="",haveLive=false;
 var P2={};Object.keys(TECH).forEach(function(k){try{P2[k]=new Path2D(TECH[k].d);}catch(e){}});
@@ -372,22 +382,24 @@ function build(d){
   P.forEach(function(n,j){n.ta=j/P.length*Math.PI*2;if(n.a===null)n.a=n.ta;});
   I.forEach(function(n,j){n.ta=j/I.length*Math.PI*2+0.3;if(n.a===null)n.a=n.ta;});
   /* CA bodies from distinct live issuers */
-  var cs={};CORE1.sites=[];
+  var cs={};CORE1.sites=[];Object.keys(CAT).forEach(function(k){CAT[k].sites=[];});
   N.forEach(function(n){if(!n.ca)return;var c=cs[n.ca];
-    if(!c){c=cs[n.ca]=n.fam==="g1"?CORE1:(CAS[n.ca]||{key:n.ca,a:null,al:0,flash:0});c.key=n.ca;c.cn=n.fam==="self"?"self-signed":n.s.issuer;c.fam=n.fam;c.org=n.s.issuer_org||"";c.sites=[];}
+    if(!c){c=cs[n.ca]=n.fam==="g1"?CORE1:(CAT[n.ca]||CAS[n.ca]||{key:n.ca,a:null,al:0,flash:0});c.key=n.ca;c.cn=n.fam==="self"?"self-signed":n.s.issuer;c.fam=n.fam;c.org=n.s.issuer_org||"";c.sites=[];}
     c.sites.push(n);});
   CAS=cs;CL=Object.keys(cs).map(function(k){return cs[k];});
-  CL.forEach(function(c){c.sh=shellOf(c);c.out=c.sh===3?1:0;});
-  /* inside out: core, internal, hosted on DigiCert ONE, public */
+  CL.forEach(function(c){if(!c.cat&&c.sh!==0)c.sh=shellOf(c);});
   CL.sort(function(a,b){return a.sh-b.sh||(a.cn<b.cn?-1:1);});
-  CO=CL.filter(function(c){return c.sh===3;});
-  CI=CL.filter(function(c){return c.sh===1;});
-  CH=CL.filter(function(c){return c.sh===2;});
-  CB=CL.slice();[CORE3,CORE1].forEach(function(k){if(CB.indexOf(k)<0)CB.push(k);});
-  /* alternate left/right of the zenith, further ones step down the sides */
-  CO.forEach(function(c,j){c.out=1;c.ta=-Math.PI/2+(j%2?1:-1)*(0.8+Math.floor(j/2)*0.42);c.a=c.ta;});
+  /* all CAs on the model = live issuers + the catalogue; outer dashed shell: public DigiCert CAs first (zenith), then by root */
+  var U=CL.slice();Object.keys(CAT).forEach(function(k){if(U.indexOf(CAT[k])<0)U.push(CAT[k]);});
+  U.forEach(function(c){c.out=c.sh===3?1:0;c.ext=FAM[c.fam].out?1:0;});
+  function rk(c){return c.ext?"0":c.root?"1":"2"+(c.par?c.par.key:"")+c.cn;}
+  U.sort(function(a,b){return a.sh-b.sh||(rk(a)<rk(b)?-1:1);});
+  CO=U.filter(function(c){return c.sh===3;});
+  CI=U.filter(function(c){return c.sh===1;});
+  CH=[];
+  CB=U.slice();[CORE3,CORE1].forEach(function(k){if(CB.indexOf(k)<0)CB.push(k);});
+  CO.forEach(function(c,j){c.ta=j/CO.length*Math.PI*2-Math.PI/2;if(c.a===null)c.a=c.ta;});
   CI.forEach(function(c,j){c.ta=j/CI.length*Math.PI*2-Math.PI/2;if(c.a===null)c.a=c.ta;});
-  CH.forEach(function(c,j){c.ta=j/CH.length*Math.PI*2-Math.PI/2+0.5;if(c.a===null)c.a=c.ta;});
   renderRows();renderLegend();renderSelf();
   if(hover&&!NODES[hover.id])hover=null;if(hoverCA&&!CAS[hoverCA.key])hoverCA=null;
   lastOn=null;
@@ -450,7 +462,7 @@ function renderSelf(){var n=NODES.www;if(!n||!n.s)return;var s=n.s,el=document.g
   if(n.down){el.textContent="status unavailable";return;}
   el.textContent=(s.tls||"TLS")+" \u00b7 "+(n.pq?s.kex+" hybrid key exchange":prettyKex(s.kex))+" \u00b7 "+prettyKey(s.key)+" \u00b7 "+(n.fam==="self"?"self-signed (CertCentral via TLM agent pending)":s.issuer);}
 function match(n,f){if(!f)return true;var t=f.slice(0,2),v=f.slice(2);
-  if(t==="m:")return n.meth===v;if(t==="t:")return n.tech===v;if(t==="c:")return n.ca===v;
+  if(t==="m:")return n.meth===v;if(t==="t:")return n.tech===v;if(t==="c:")return n.ca===v||!!(CAS[n.ca]&&CAS[n.ca].par&&CAS[n.ca].par.key===v);
   if(f==="s:pq")return n.pq&&!n.down;if(f==="s:w")return n.urg===1;if(f==="s:x")return n.urg===2||n.down;return true;}
 function setFlt(f){flt=f;applyFilter();if(RM)redraw();}
 function applyFilter(){
@@ -482,7 +494,7 @@ function size(){
 function rK(){return R*0.085}function rC(){return R*0.30}function rI(){return R*0.56}function rPer(){return R*0.78}function rP(){return R}function rX(){return R*1.16}function rH(){return R*1.34}function rO(){return R*1.6}
 function pos(n){var a=n.a+(n.pub?rotP:rotI)-Math.PI/2,r=n.pub?rP():rI();return {x:C.x+Math.cos(a)*r,y:C.y+Math.sin(a)*r*E,a:a,z:Math.sin(a)};}
 function posC(c){
-  if(c.out){var x=C.x+Math.cos(c.a)*rH(),y=C.y+Math.sin(c.a)*rH()*E;return {x:Math.max(16,Math.min(XM-16,x)),y:Math.max(YT,y),a:c.a,z:-1};}
+  if(c.out){var o=c.a+rotH,x=C.x+Math.cos(o)*rH(),y=C.y+Math.sin(o)*rH()*E;return {x:Math.max(16,Math.min(XM-16,x)),y:Math.max(YT,y),a:o,z:-1};}
   if(c.sh===0){var k=(c===CORE1?Math.PI:0)+rotK;return {x:C.x+Math.cos(k)*rK(),y:C.y+Math.sin(k)*rK()*E,a:k,z:Math.sin(k)};}
   var h=c.sh===2,b=c.a+(h?rotH:rotC),r=h?rX():rC();return {x:C.x+Math.cos(b)*r,y:C.y+Math.sin(b)*r*E,a:b,z:Math.sin(b)};
 }
@@ -498,7 +510,7 @@ function step(dt){
   T+=dt;rotP+=dt*0.008;rotI+=dt*0.014;rotC+=dt*0.024;rotH+=dt*0.012;rotK+=dt*0.09;
   var k=Math.min(1,dt*1.2);
   N.forEach(function(n){n.a+=wrap(n.ta-n.a)*k;n.al+=(1-n.al)*k;n.flash=Math.max(0,n.flash-dt*1.5);});
-  CL.forEach(function(c){c.a+=wrap(c.ta-c.a)*k;c.al+=(1-c.al)*k;c.flash=Math.max(0,c.flash-dt*2);});
+  CB.forEach(function(c){c.a+=wrap(c.ta-c.a)*k;c.al+=(1-c.al)*k;c.flash=Math.max(0,c.flash-dt*2);});
   N.forEach(function(n){
     if(!n.ca||n.down||!CAS[n.ca])return;
     if(n.next===null)n.next=Math.random()*interval(n);
@@ -523,13 +535,13 @@ function ctrl(a,b,bend){return {x:(a.x+b.x)/2-(b.y-a.y)*bend*0.5,y:(a.y+b.y)/2+(
 function wrapTxt(t,max){var w=t.split(" "),out=[],cur="";w.forEach(function(x){if(cur&&(cur+" "+x).length>max){out.push(cur);cur=x;}else cur=cur?cur+" "+x:x;});if(cur)out.push(cur);return out;}
 function caLabel(c,p,strong){
   var F=FAM[c.fam],sz,lines;
-  if(c.out){sz=mob?8.5:10;lines=mob&&!strong?[F.l]:[F.l].concat(wrapTxt(c.cn,24));}
+  if(c.ext){sz=mob?8.5:10;lines=mob&&!strong?[F.l]:[F.l].concat(wrapTxt(c.cn,24));}
   else{sz=strong?(mob?8.5:10):(mob?7.5:9);lines=strong?wrapTxt(caShort(c.fam==="self"?"":c.cn,c.fam),24):[caTag(c)];}
   cx.font=(strong?"600 ":"500 ")+sz+"px "+MONO;
   var wmax=0;lines.forEach(function(l){wmax=Math.max(wmax,cx.measureText(l).width);});
-  var x=Math.max(8+wmax/2,Math.min(XM-8-wmax/2,p.x)),y=p.y+(c.out?(mob?14:17):(mob?11:13));
+  var x=Math.max(8+wmax/2,Math.min(XM-8-wmax/2,p.x)),y=p.y+(c.ext?(mob?14:17):(mob?11:13));
   cx.textAlign="center";cx.textBaseline="middle";
-  if(strong||c.out){cx.fillStyle="rgba(6,7,16,.78)";cx.beginPath();var bx=x-wmax/2-5,by=y-sz*0.85,bw=wmax+10,bh=lines.length*sz*1.2+sz*0.5;
+  if(strong||c.ext){cx.fillStyle="rgba(6,7,16,.78)";cx.beginPath();var bx=x-wmax/2-5,by=y-sz*0.85,bw=wmax+10,bh=lines.length*sz*1.2+sz*0.5;
     if(cx.roundRect)cx.roundRect(bx,by,bw,bh,5);else cx.rect(bx,by,bw,bh);cx.fill();}
   lines.forEach(function(l,i){cx.fillStyle="rgba("+rgb(F.c)+","+(strong?1:i?0.7:0.9)+")";cx.fillText(l,x,y+i*sz*1.2);});
 }
@@ -584,15 +596,12 @@ function draw(){
   cx.clearRect(0,0,W,H);
   var i,cur=hover,curCA=hoverCA||(cur&&cur.ca?CAS[cur.ca]:null),f=flt||(hoverCA?"c:"+hoverCA.key:null),ns=mob?6.5:7.5;
   cx.lineWidth=1;
-  /* outer dashed shell: public CAs sit on it */
-  cx.save();cx.setLineDash([2,6]);cx.strokeStyle="rgba(232,236,255,.2)";ell(rH());cx.stroke();cx.restore();
-  shellName("PUBLIC CAS",rH()+(mob?7:9),"rgba(232,236,255,.38)",ns);
+  /* outer dashed shell: CAs hosted by DigiCert (ICAs on DigiCert ONE, public DigiCert CAs) */
+  cx.save();cx.setLineDash([2,6]);cx.strokeStyle="rgba(106,168,255,.3)";ell(rH());cx.stroke();cx.restore();
+  shellName("DIGICERT HOSTED CAS",rH()+(mob?7:9),"rgba(106,168,255,.55)",ns);
   /* public shell */
   cx.strokeStyle="rgba(200,214,255,.28)";cx.lineWidth=1.2;ell(rP());cx.stroke();
   shellName("PUBLIC SITES",rP()+(mob?7:9),"rgba(200,214,255,.5)",ns);
-  /* outermost shell of the system: ICAs hosted on DigiCert ONE */
-  cx.strokeStyle="rgba(106,168,255,.26)";cx.lineWidth=1.2;ell(rX());cx.stroke();cx.lineWidth=1;
-  shellName("DIGICERT ONE",rX()+(mob?7:9),"rgba(106,168,255,.5)",ns);
   /* internal network perimeter (VPN): the internal zone */
   var gr=cx.createRadialGradient(C.x,C.y,0,C.x,C.y,rPer());gr.addColorStop(0,"rgba(120,100,255,.09)");gr.addColorStop(1,"rgba(120,100,255,.035)");
   cx.fillStyle=gr;ell(rPer());cx.fill();
@@ -607,9 +616,10 @@ function draw(){
   var hg=cx.createRadialGradient(C.x,C.y,0,C.x,C.y,R*0.16);hg.addColorStop(0,"rgba(244,236,216,.10)");hg.addColorStop(1,"rgba(244,236,216,0)");
   cx.fillStyle=hg;cx.beginPath();cx.arc(C.x,C.y,R*0.16,0,6.283);cx.fill();
   cx.save();cx.setLineDash([1.5,4]);cx.strokeStyle="rgba(244,236,216,.16)";ell(rK());cx.stroke();cx.restore();
-  /* thin trust lines: G3 CAs (internal and hosted on DigiCert ONE) -> Root CA G3 */
-  var rp=posC(CORE3);
-  CI.concat(CH).forEach(function(c){if(c.fam!=="g3")return;var q=posC(c);cx.strokeStyle="rgba(244,236,216,"+(0.1*c.al).toFixed(3)+")";cx.beginPath();cx.moveTo(q.x,q.y);cx.lineTo(rp.x,rp.y);cx.stroke();});
+  /* chain lines ICA -> root, in the root's colour; lit while the root, the ICA or one of its sites is active */
+  CB.forEach(function(c){if(!c.par)return;var q=posC(c),rp=posC(c.par),hi=!!curCA&&(curCA===c||curCA===c.par);
+    cx.strokeStyle="rgba("+rgb(FAM[c.par.fam].c)+","+((hi?0.65:f?0.04:0.1)*c.al).toFixed(3)+")";cx.lineWidth=hi?1.5:1;cx.beginPath();cx.moveTo(q.x,q.y);cx.lineTo(rp.x,rp.y);cx.stroke();});
+  cx.lineWidth=1;
   var hiL=[];
   /* trust lines: issuing CA -> site, in the site's enrollment colour (bright only when active) */
   N.forEach(function(n){if(!n.ca||n.down||!CAS[n.ca])return;var c=CAS[n.ca],a=posC(c),b=pos(n),hi=n===cur||(f&&match(n,f));
@@ -639,13 +649,13 @@ function draw(){
   N.forEach(function(n){bodies.push({n:n,p:pos(n)});});
   bodies.sort(function(a,b){return a.p.y-b.p.y;});
   bodies.forEach(function(o){
-    if(o.c){var c=o.c,on=c===curCA,dim=f&&!(f==="c:"+c.key||c.sites.some(function(n){return match(n,f);}));
-      cx.save();cx.globalAlpha=c.al*(dim?0.25:1);if(c.out)drawStarCA(c,o.p,on);else if(c.sh===0)drawStarCA(c,o.p,on,1);else drawPlanetCA(c,o.p,on);cx.restore();}
+    if(o.c){var c=o.c,on=c===curCA,dim=f&&!(f==="c:"+c.key||(c.par&&f==="c:"+c.par.key)||c.sites.some(function(n){return match(n,f);}));
+      cx.save();cx.globalAlpha=c.al*(dim?0.25:1);if(c.root)drawStarCA(c,o.p,on,1);else if(c.ext)drawStarCA(c,o.p,on);else drawPlanetCA(c,o.p,on);cx.restore();}
     else drawNode(o.n,o.p,o.n===cur,f&&!match(o.n,f));
   });
   /* CA labels on top: short tag for private CAs, name for public stars, full name when active */
-  CB.forEach(function(c){var on=c===curCA,dim=f&&!(f==="c:"+c.key||c.sites.some(function(n){return match(n,f);}));
-    if(mob&&!c.out&&!on)return;
+  CB.forEach(function(c){var on=c===curCA,dim=f&&!(f==="c:"+c.key||(c.par&&f==="c:"+c.par.key)||c.sites.some(function(n){return match(n,f);}));
+    if(mob&&!c.ext&&!on)return;
     cx.save();cx.globalAlpha=c.al*(dim&&!on?0.3:1);if(c.sh===0&&!on)coreTag(c,posC(c));else caLabel(c,posC(c),on);cx.restore();});
   methLabels(hiL);
 }
@@ -708,6 +718,8 @@ function cardCA(c){
   var F=FAM[c.fam],o='<button type="button" class="cx" aria-label="Close">\u00d7</button><h3 style="--c:'+F.c+'"><span class="g" style="color:'+F.c+'">'+sealSVG(c.fam)+'</span><span>'+esc(c.cn)+'</span></h3><dl>';
   if(c.org)o+=dd2("Organisation",esc(c.org));
   o+=dd2("Shell",esc(SHN[c.sh]));
+  if(c.par)o+=dd2("Issued by",esc(c.par.cn));
+  var kids=CB.filter(function(x){return x.par===c;});if(kids.length)o+=dd2("Signs",kids.map(function(x){return esc(caShort(x.cn,x.fam));}).join(", "));
   o+=dd2("Issues",c.sites.map(function(n){return esc(railName(n));}).join(", ")||"\u2014");
   return o+'</dl>';}
 card.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".cx")){hover=null;hoverCA=null;tapped=null;applyFilter();}});
