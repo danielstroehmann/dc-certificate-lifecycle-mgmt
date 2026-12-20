@@ -190,7 +190,7 @@ dialog.pki::backdrop{background:rgba(3,4,8,.95)}
 
 <header id="hd">
   
-  <h1>Stroehmi<b>PKI</b><button type="button" class="info" id="infoBtn" aria-haspopup="dialog" aria-controls="pkiDlg" title="Root CA G3 and Enterprise CA G1 form a binary star at the core. Internal CAs orbit on the inner shell, internal sites behind the VPN perimeter, public sites further out; ICAs hosted on DigiCert ONE and public DigiCert CAs sit on the outer dashed shell. Hover a root to light the ICAs it signed. Click for the PKI hierarchy and use cases.">i<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">PKI information</span></button></h1>
+  <h1>Stroehmi<b>PKI</b><button type="button" class="info" id="infoBtn" aria-haspopup="dialog" aria-controls="pkiDlg" title="The roots form the core: Root CA G3, Enterprise CA G1 and S/MIME Root CA G3 (in every trust store) share one orbit; Product Root CA E1 (no trust store) orbits apart with a dashed rim. Internal CAs orbit on the inner shell, internal sites behind the VPN perimeter, public sites further out; ICAs hosted on DigiCert ONE and public DigiCert CAs sit on the outer dashed shell. Hover a root to light the ICAs it signed. Click for the PKI hierarchy and use cases.">i<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">PKI information</span></button></h1>
   <p class="lede">Shape = technology &middot; colour = enrollment &middot; hover a site for details</p>
 </header>
 <div id="sp" aria-hidden="true"></div>
@@ -337,19 +337,22 @@ function fq(s){if(s.indexOf(" ")>=0)return esc(s);s=s.replace(/\.?stroehmi\.work
 
 /* ---------- state ---------- */
 var NODES={},CAS={},N=[],P=[],I=[],CL=[],CO=[],CI=[],CH=[],CB=[];
-/* the binary star: always drawn; G1 doubles as the issuer of the sites it signs */
+/* the core roots: always drawn; G1 doubles as the issuer of the sites it signs */
 var CORE3={key:"\u0000core3",fam:"g3",cn:"Stroehmi Root CA G3",org:"Stroehmi",sites:[],sh:0,core:1,al:1,flash:0,a:0,ta:0};
 var CORE1={key:"Stroehmi Enterprise CA G1",fam:"g1",cn:"Stroehmi Enterprise CA G1",org:"",sites:[],sh:0,core:1,al:1,flash:0,a:0,ta:0};
 CORE3.root=CORE1.root=1;
 /* every Stroehmi CA, also those that issue no site yet: cn, family, shell (1 internal on-prem, 3 hosted on DigiCert ONE), parent root, is root */
 var G3R="\u0000core3",SMR="Stroehmi SMIME Root CA G3",E1R="Stroehmi Product Root CA E1";
-var CATD=[[SMR,"g3",1,null,1],[E1R,"e1",1,null,1],
+var CATD=[[SMR,"g3",0,null,1],[E1R,"e1",0,null,1],
  ["Stroehmi Internal Servers CA G3","g3",1,G3R],["Stroehmi Internal Users CA G3","g3",1,G3R],["Stroehmi OT Issuing CA G3","g3",1,G3R],
  ["Stroehmi Internal Code Signing CA G3","g3",3,G3R],["Stroehmi Internal Devices CA G3","g3",3,G3R],["Stroehmi ML-DSA Test CA G3","g3",3,G3R],
  ["Stroehmi Internal SMIME CA G3","g3",3,SMR],
  ["Stroehmi Product Devices CA E1","e1",3,E1R],["Stroehmi Product Firmware Signing CA E1","e1",3,E1R],["Stroehmi Product Services CA E1","e1",3,E1R],["Stroehmi ML-DSA Test CA E1","e1",3,E1R]];
 var CAT={};CATD.forEach(function(d){CAT[d[0]]={key:d[0],cn:d[0],fam:d[1],sh:d[2],pk:d[3],root:d[4]?1:0,org:"Stroehmi",sites:[],a:null,al:1,flash:0,cat:1};});
-Object.keys(CAT).forEach(function(k){var c=CAT[k];if(c.pk)c.par=c.pk===G3R?CORE3:CAT[c.pk];});
+Object.keys(CAT).forEach(function(k){var c=CAT[k];if(c.pk)c.par=c.pk===G3R?CORE3:CAT[c.pk];if(c.sh===0){c.core=1;c.a=c.ta=0;}});
+/* Product Root E1 is in no trust store: it orbits the core apart, with a dashed rim */
+CAT[E1R].nts=1;
+function rE1(){return R*0.19}
 var lp=document.getElementById("lp"),li=document.getElementById("li"),idx=document.getElementById("idx"),leg=document.getElementById("leg");
 var hover=null,hsrc="",tapped=null,hoverCA=null,flt=null,lastKey="",haveLive=false;
 var P2={};Object.keys(TECH).forEach(function(k){try{P2[k]=new Path2D(TECH[k].d);}catch(e){}});
@@ -494,7 +497,10 @@ function rK(){return R*0.085}function rC(){return R*0.30}function rI(){return R*
 function pos(n){var a=n.a+(n.pub?rotP:rotI)-Math.PI/2,r=n.pub?rP():rI();return {x:C.x+Math.cos(a)*r,y:C.y+Math.sin(a)*r*E,a:a,z:Math.sin(a)};}
 function posC(c){
   if(c.out){var o=c.a+rotH,x=C.x+Math.cos(o)*rH(),y=C.y+Math.sin(o)*rH()*E;return {x:x,y:y,a:o,z:-1};}
-  if(c.sh===0){var k=(c===CORE1?Math.PI:0)+rotK;return {x:C.x+Math.cos(k)*rK(),y:C.y+Math.sin(k)*rK()*E,a:k,z:Math.sin(k)};}
+  if(c.sh===0){
+    if(c.nts){var k2=Math.PI*0.25-rotK*0.5;return {x:C.x+Math.cos(k2)*rE1(),y:C.y+Math.sin(k2)*rE1()*E,a:k2,z:Math.sin(k2)};}
+    /* trusted roots: Root G3, Enterprise G1, S/MIME Root G3 share one orbit, 120 degrees apart */
+    var k=(c===CORE3?0:c===CORE1?1:2)*2.0944+rotK;return {x:C.x+Math.cos(k)*rK(),y:C.y+Math.sin(k)*rK()*E,a:k,z:Math.sin(k)};}
   var h=c.sh===2,b=c.a+(h?rotH:rotC),r=h?rX():rC();return {x:C.x+Math.cos(b)*r,y:C.y+Math.sin(b)*r*E,a:b,z:Math.sin(b)};
 }
 function ell(r){cx.beginPath();cx.ellipse(C.x,C.y,r,r*E,0,0,Math.PI*2);}
@@ -565,7 +571,7 @@ function drawStarCA(c,p,on,big){
   for(i=0;i<F.rays;i++){a=i/F.rays*Math.PI*2;cx.moveTo(p.x+Math.cos(a)*r*1.8,p.y+Math.sin(a)*r*1.8);cx.lineTo(p.x+Math.cos(a)*r*2.5,p.y+Math.sin(a)*r*2.5);}
   cx.stroke();
   cx.fillStyle="#fffdf6";cx.beginPath();cx.arc(p.x,p.y,r*0.62,0,6.283);cx.fill();
-  cx.strokeStyle="rgb("+col+")";cx.lineWidth=1.4;cx.beginPath();cx.arc(p.x,p.y,r,0,6.283);cx.stroke();cx.lineWidth=1;
+  cx.strokeStyle="rgb("+col+")";cx.lineWidth=1.4;if(c.nts)cx.setLineDash([2.2,1.8]);cx.beginPath();cx.arc(p.x,p.y,r,0,6.283);cx.stroke();cx.setLineDash([]);cx.lineWidth=1;
 }
 function drawNode(n,p,on,dim){
   var s=nsize(n,on)*(1+0.06*p.z),k=s/24,col=n.notls?"207,211,230":n.rgb,al=n.al*(dim?0.2:1)*(n.down?0.6:1)*(n.notls?0.7:1);
@@ -589,7 +595,7 @@ function coreTag(c,p){
   var dx=p.x-C.x,dy=(p.y-C.y)/E,d=Math.hypot(dx,dy)||1,ca=dx/d,sa=dy/d,off=(mob?11:14);
   cx.font="500 "+(mob?7.5:9)+"px "+MONO;cx.textAlign=ca>0.25?"left":ca<-0.25?"right":"center";cx.textBaseline="middle";
   cx.fillStyle="rgba("+rgb(FAM[c.fam].c)+",.85)";
-  cx.fillText(c===CORE3?"Root G3":"Enterprise G1",p.x+ca*off,p.y+sa*off*(Math.abs(ca)<=0.25?1:0.6));
+  cx.fillText(c===CORE3?"Root G3":c===CORE1?"Enterprise G1":c.nts?"Product Root E1":"S/MIME Root G3",p.x+ca*off,p.y+sa*off*(Math.abs(ca)<=0.25?1:0.6));
 }
 function draw(){
   cx.clearRect(0,0,W,H);
@@ -611,7 +617,8 @@ function draw(){
   shellName("INTERNAL SITES",rI()+(mob?7:9),"rgba(179,166,255,.6)",ns);
   cx.strokeStyle="rgba(244,236,216,.3)";ell(rC());cx.stroke();cx.lineWidth=1;
   shellName("INTERNAL CAS",rC()+(mob?6:8),"rgba(244,236,216,.5)",ns);
-  /* core: faint shared orbit of the binary star */
+  /* core: faint shared orbit of the trusted roots; Product Root E1 on its own dotted orbit */
+  cx.save();cx.setLineDash([1,5]);cx.strokeStyle="rgba("+rgb(FAM.e1.c)+",.22)";ell(rE1());cx.stroke();cx.restore();
   var hg=cx.createRadialGradient(C.x,C.y,0,C.x,C.y,R*0.16);hg.addColorStop(0,"rgba(244,236,216,.10)");hg.addColorStop(1,"rgba(244,236,216,0)");
   cx.fillStyle=hg;cx.beginPath();cx.arc(C.x,C.y,R*0.16,0,6.283);cx.fill();
   cx.save();cx.setLineDash([1.5,4]);cx.strokeStyle="rgba(244,236,216,.16)";ell(rK());cx.stroke();cx.restore();
@@ -682,7 +689,7 @@ function redraw(){draw();sync();}
 var cvHover=false,MX=-1e4,MY=-1e4;
 /* the binary star stops while the pointer is near the core or a core star is active, so it can be hovered */
 document.addEventListener("mouseleave",function(){MX=MY=-1e4;});
-function coreHold(){return hoverCA===CORE3||hoverCA===CORE1||Math.hypot(MX-C.x,(MY-C.y)/E)<rK()+28*US;}
+function coreHold(){return hoverCA===CORE3||hoverCA===CORE1||Math.hypot(MX-C.x,(MY-C.y)/E)<rE1()+24*US||!!(hoverCA&&hoverCA.core);}
 window.addEventListener("mousemove",function(e){
   MX=e.clientX;MY=e.clientY;if(mob)return;var best=null,bc=null,bd=14*US;
   N.forEach(function(n){var p=pos(n),d=Math.hypot(p.x-e.clientX,p.y-e.clientY);if(d<bd){bd=d;best=n;}});
@@ -721,6 +728,7 @@ function cardCA(c){
   var F=FAM[c.fam],o='<button type="button" class="cx" aria-label="Close">\u00d7</button><h3 style="--c:'+F.c+'"><span class="g" style="color:'+F.c+'">'+sealSVG(c.fam)+'</span><span>'+esc(c.cn)+'</span></h3><dl>';
   if(c.org)o+=dd2("Organisation",esc(c.org));
   o+=dd2("Shell",esc(SHN[c.sh]));
+  if(c.sh===0)o+=dd2("Trust stores",c.nts?"none (product PKI)":"all machines");
   if(c.par)o+=dd2("Issued by",esc(c.par.cn));
   var kids=CB.filter(function(x){return x.par===c;});if(kids.length)o+=dd2("Signs",kids.map(function(x){return esc(caShort(x.cn,x.fam));}).join(", "));
   o+=dd2("Issues",c.sites.map(function(n){return esc(railName(n));}).join(", ")||"\u2014");
