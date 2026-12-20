@@ -286,7 +286,6 @@ var META=[
  ["ot-ca","i","ot-ca.internal.stroehmi.work","stepca","own","","own CA","ot-ca"],
  ["demonstrator","i","demonstrator.internal.stroehmi.work","docker","acme","","certbot \u00b7 Internal Servers CA G3","dtm"],
  ["frontdoor","i","frontdoor.internal.stroehmi.work","iis","agent","IIS behind Kemp","Internal Servers CA G3","Kemp backend"],
- ["aes","i","AES \u00b7 Active Directory","ad","auto","","Windows auto-enrollment \u00b7 Enterprise CA G1","aes",0,1]
 ];
 var MIDX={};META.forEach(function(m){MIDX[m[0]]=m;});
 
@@ -462,7 +461,7 @@ function renderSelf(){var n=NODES.www;if(!n||!n.s)return;var s=n.s,el=document.g
   if(n.down){el.textContent="status unavailable";return;}
   el.textContent=(s.tls||"TLS")+" \u00b7 "+(n.pq?s.kex+" hybrid key exchange":prettyKex(s.kex))+" \u00b7 "+prettyKey(s.key)+" \u00b7 "+(n.fam==="self"?"self-signed (CertCentral via TLM agent pending)":s.issuer);}
 function match(n,f){if(!f)return true;var t=f.slice(0,2),v=f.slice(2);
-  if(t==="m:")return n.meth===v;if(t==="t:")return n.tech===v;if(t==="c:")return n.ca===v||!!(CAS[n.ca]&&CAS[n.ca].par&&CAS[n.ca].par.key===v);
+  if(t==="m:")return n.meth===v;if(t==="t:")return n.tech===v;if(t==="c:")return n.ca===v;
   if(f==="s:pq")return n.pq&&!n.down;if(f==="s:w")return n.urg===1;if(f==="s:x")return n.urg===2||n.down;return true;}
 function setFlt(f){flt=f;applyFilter();if(RM)redraw();}
 function applyFilter(){
@@ -736,6 +735,7 @@ function syncCard(){
   var hb=document.getElementById("hd").getBoundingClientRect().bottom,bt=document.getElementById("bot").getBoundingClientRect().top,m=12,
       cs=[[m,hb+m],[rl-cw-m,m],[m,bt-ch-m],[rl-cw-m,bt-ch-m]];
   if(cardCorner<0){var pts=[hover?pos(hover):posC(hoverCA)],bd=-1;if(hover&&hover.ca&&CAS[hover.ca])pts.push(posC(CAS[hover.ca]));
+    if(hoverCA){if(hoverCA.par)pts.push(posC(hoverCA.par));CB.forEach(function(x){if(x.par===hoverCA)pts.push(posC(x));});}
     /* keep clear of the site AND its CA (the highlighted path): maximise the distance to the nearer of the two */
     cs.forEach(function(c,i){var d=Math.min.apply(null,pts.map(function(p){return Math.hypot(Math.max(c[0]-p.x,0,p.x-c[0]-cw),Math.max(c[1]-p.y,0,p.y-c[1]-ch));}));if(d>bd){bd=d;cardCorner=i;}});}
   x=cs[cardCorner][0];y=cs[cardCorner][1];
