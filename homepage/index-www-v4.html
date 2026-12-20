@@ -11,7 +11,7 @@
   TRUST SOLAR SYSTEM (www v4, front door, live)
   Successor of v3, calmer. No sun: a binary star at the core, Stroehmi Root CA G3 and Stroehmi Enterprise CA G1
   (ADCS root on dc1, issues directly) orbit a common centre. Shells, inside out:
-    core binary star  |  internal CAs (t-pca, step-ca, other internally hosted issuers)  |  internal sites  |  lab perimeter (VPN)
+    core binary star  |  internal CAs (t-pca, step-ca, other internally hosted issuers)  |  internal sites  |  internal network perimeter (VPN)
     |  public sites  |  ICAs hosted on DigiCert ONE (outermost shell of the system)  |  heliopause
   CA assignment (from the live issuers in /status.json): Enterprise CA G1 = core; public CA (DigiCert, Let's Encrypt, other
   foreign orgs) = fixed star beyond the heliopause; issuer org "DigiCert ONE" or one of the known hosted ICAs (S/MIME, Code Signing,
@@ -190,7 +190,7 @@ dialog.pki::backdrop{background:rgba(3,4,8,.95)}
 
 <header id="hd">
   
-  <h1>Stroehmi<b>PKI</b><button type="button" class="info" id="infoBtn" aria-haspopup="dialog" aria-controls="pkiDlg" title="Root CA G3 and Enterprise CA G1 form a binary star at the core. Internal CAs orbit on the inner shell, lab sites behind the perimeter, public sites further out, the ICAs hosted on DigiCert ONE on the outermost shell; public CAs shine from outside the system. Click for the PKI hierarchy and use cases.">i<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">PKI information</span></button></h1>
+  <h1>Stroehmi<b>PKI</b><button type="button" class="info" id="infoBtn" aria-haspopup="dialog" aria-controls="pkiDlg" title="Root CA G3 and Enterprise CA G1 form a binary star at the core. Internal CAs orbit on the inner shell, internal sites behind the VPN perimeter, public sites further out, the ICAs hosted on DigiCert ONE on the outermost shell; public CAs shine from outside the system. Click for the PKI hierarchy and use cases.">i<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">PKI information</span></button></h1>
   <p class="lede">Shape = technology &middot; colour = enrollment &middot; hover a site for details</p>
 </header>
 <div id="sp" aria-hidden="true"></div>
@@ -198,7 +198,7 @@ dialog.pki::backdrop{background:rgba(3,4,8,.95)}
 <nav class="idx" id="idx" aria-label="Demo sites">
   <div class="rh"><button type="button" class="rt" id="rt" aria-controls="idx" aria-expanded="true" title="Collapse list"><span aria-hidden="true">&rsaquo;</span><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Toggle site list</span></button><span>Sites &middot; .stroehmi.work</span></div>
   <section class="grp pub"><h2>Public <em>internet</em><span class="n" id="np"></span></h2><ul id="lp"></ul></section>
-  <section class="grp int"><h2>Internal <em>lab &middot; VPN</em><span class="n" id="ni"></span></h2><ul id="li"></ul></section>
+  <section class="grp int"><h2>Internal <em>VPN only</em><span class="n" id="ni"></span></h2><ul id="li"></ul></section>
 </nav>
 
 <div id="bot">
@@ -464,7 +464,7 @@ function applyFilter(){
 
 /* ---------- canvas: solar system ----------
    shells (radius in R, y squashed by E for the tilt):
-   core binary star (G3 + G1) | 0.30 internal CAs | 0.56 internal sites | 0.78 lab perimeter | 1.00 public sites | 1.16 CAs hosted on DigiCert ONE | 1.34 heliopause | 1.6 public CAs (fixed) */
+   core binary star (G3 + G1) | 0.30 internal CAs | 0.56 internal sites | 0.78 internal network perimeter | 1.00 public sites | 1.16 CAs hosted on DigiCert ONE | 1.34 heliopause | 1.6 public CAs (fixed) */
 var cv=document.getElementById("orr"),cx=cv.getContext("2d");
 var US=1,W=0,H=0,DPR=1,C={x:0,y:0},R=200,mob=false,E=0.72,XM=0,YT=0;
 var RM=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -595,11 +595,11 @@ function draw(){
   /* outermost shell of the system: ICAs hosted on DigiCert ONE */
   cx.strokeStyle="rgba(106,168,255,.26)";cx.lineWidth=1.2;ell(rX());cx.stroke();cx.lineWidth=1;
   shellName("DIGICERT ONE",rX()+(mob?7:9),"rgba(106,168,255,.5)",ns);
-  /* lab perimeter: the internal zone */
+  /* internal network perimeter (VPN): the internal zone */
   var gr=cx.createRadialGradient(C.x,C.y,0,C.x,C.y,rPer());gr.addColorStop(0,"rgba(120,100,255,.09)");gr.addColorStop(1,"rgba(120,100,255,.035)");
   cx.fillStyle=gr;ell(rPer());cx.fill();
   cx.save();cx.setLineDash([5,5]);cx.strokeStyle="rgba(179,166,255,.45)";cx.lineWidth=1.2;ell(rPer());cx.stroke();cx.restore();
-  shellName(mob?"LAB PERIMETER":"LAB PERIMETER \u00b7 VPN ONLY",rPer()+(mob?7:9),"rgba(179,166,255,.55)",ns);
+  shellName(mob?"INTERNAL NETWORK":"INTERNAL NETWORK \u00b7 VPN ONLY",rPer()+(mob?7:9),"rgba(179,166,255,.55)",ns);
   /* internal shell + private CA shell */
   cx.strokeStyle="rgba(179,166,255,.34)";cx.lineWidth=1.2;ell(rI());cx.stroke();
   shellName("INTERNAL SITES",rI()+(mob?7:9),"rgba(179,166,255,.6)",ns);
