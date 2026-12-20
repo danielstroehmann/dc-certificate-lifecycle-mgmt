@@ -289,6 +289,7 @@ var META=[
  ["ot-ca","i","ot-ca.internal.stroehmi.work","stepca","own","","own CA","ot-ca"],
  ["demonstrator","i","demonstrator.internal.stroehmi.work","docker","acme","","certbot \u00b7 Internal Servers CA G3","dtm"],
  ["sps-01","o","sps-01.ot.internal.stroehmi.work","plc","scep","PLC (SPS) \u00b7 OPC UA + HTTPS","fake PLC \u00b7 SCEP \u00b7 OT Issuing CA G3","sps-01"],
+ ["sps-02","o","sps-02.ot.internal.stroehmi.work","plc","scep","Line monitor \u00b7 OPC UA client of SPS-01","SCEP \u00b7 OT Issuing CA G3 \u00b7 operator cert from PCA (CMP)","sps-02"],
  ["frontdoor","i","frontdoor.internal.stroehmi.work","iis","agent","IIS behind Kemp","Internal Servers CA G3","Kemp backend"],
 ];
 var MIDX={};META.forEach(function(m){MIDX[m[0]]=m;});
