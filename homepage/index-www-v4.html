@@ -249,7 +249,7 @@ var META=[
  ["kemp","i","kemp.internal.stroehmi.work","kemp","plugin","Kemp LoadMaster admin","TLM Kemp plugin \u00b7 G3","kemp"],
  ["pca","i","pca.internal.stroehmi.work","pca","acme","Private CA (standalone)","local PCA ACME \u00b7 certbot","pca"],
  ["ot-ca","i","ot-ca.internal.stroehmi.work","stepca","own","","own CA","ot-ca"],
- ["demonstrator","i","demonstrator.internal.stroehmi.work","docker","acme","","certbot \u00b7 DigiCert ONE","dtm"],
+ ["demonstrator","i","demonstrator.internal.stroehmi.work","docker","acme","","certbot \u00b7 Internal Servers CA G3","dtm"],
  ["frontdoor","i","frontdoor.internal.stroehmi.work","iis","agent","IIS behind Kemp","Internal Servers CA G3","Kemp backend"],
  ["aes","i","AES \u00b7 Active Directory","ad","auto","","Windows auto-enrollment \u00b7 Enterprise CA G1","aes",0,1]
 ];
@@ -565,9 +565,9 @@ function draw(){
   var hg=cx.createRadialGradient(C.x,C.y,0,C.x,C.y,R*0.16);hg.addColorStop(0,"rgba(244,236,216,.10)");hg.addColorStop(1,"rgba(244,236,216,0)");
   cx.fillStyle=hg;cx.beginPath();cx.arc(C.x,C.y,R*0.16,0,6.283);cx.fill();
   cx.save();cx.setLineDash([1.5,4]);cx.strokeStyle="rgba(244,236,216,.16)";ell(rK());cx.stroke();cx.restore();
-  /* thin trust lines: internal G3 CAs -> Root CA G3 */
+  /* thin trust lines: G3 CAs (internal and hosted on DigiCert ONE) -> Root CA G3 */
   var rp=posC(CORE3);
-  CI.forEach(function(c){if(c.fam!=="g3")return;var q=posC(c);cx.strokeStyle="rgba(244,236,216,"+(0.1*c.al).toFixed(3)+")";cx.beginPath();cx.moveTo(q.x,q.y);cx.lineTo(rp.x,rp.y);cx.stroke();});
+  CI.concat(CH).forEach(function(c){if(c.fam!=="g3")return;var q=posC(c);cx.strokeStyle="rgba(244,236,216,"+(0.1*c.al).toFixed(3)+")";cx.beginPath();cx.moveTo(q.x,q.y);cx.lineTo(rp.x,rp.y);cx.stroke();});
   var hiL=[];
   /* trust lines: issuing CA -> site, in the site's enrollment colour (bright only when active) */
   N.forEach(function(n){if(!n.ca||n.down||!CAS[n.ca])return;var c=CAS[n.ca],a=posC(c),b=pos(n),hi=n===cur||(f&&match(n,f));
