@@ -423,6 +423,7 @@ function renderRows(){
   N.forEach(function(n){
     var li2=document.createElement("li"),r;
     if(n.pub){r=document.createElement("a");r.href="https://"+n.fqdn+"/";}
+    else if(n.id!=="ot-ca"&&n.fqdn.indexOf(" ")<0){r=document.createElement("a");r.href="https://"+n.fqdn+"/";r.target="_blank";r.rel="noopener";}
     else{r=document.createElement("div");r.tabIndex=0;r.setAttribute("role","group");}
     r.className="row"+(n.down?" down":"");
     r.style.setProperty("--c",n.col);
