@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#05060b">
-<meta name="description" content="Stroehmi Demo Lab - the front door of a DigiCert demo lab. A live solar system of every demo site: a binary star of Root CA G3 and Enterprise CA G1 at the centre, internal CAs on the inner shell, internal and public sites on their own orbits, CAs hosted on DigiCert ONE on the outermost shell, public CAs outside the system.">
-<title>Stroehmi Demo Lab</title>
+<meta name="description" content="Stroehmi PKI - the front door of a DigiCert demo PKI. A live solar system of every demo site: a binary star of Root CA G3 and Enterprise CA G1 at the centre, internal CAs on the inner shell, internal and public sites on their own orbits, CAs hosted on DigiCert ONE on the outermost shell, public CAs outside the system.">
+<title>Stroehmi PKI</title>
 <!--
   TRUST SOLAR SYSTEM (www v4, front door, live)
   Successor of v3, calmer. No sun: a binary star at the core, Stroehmi Root CA G3 and Stroehmi Enterprise CA G1
@@ -49,13 +49,16 @@ body{min-height:100vh;min-height:100svh;overflow-x:hidden}
 
 canvas#orr{z-index:1}
 header{position:fixed;z-index:3;left:var(--pad);top:clamp(.7rem,1.4vw,1.2rem);pointer-events:none;max-width:calc(100vw - var(--rail) - 2*var(--pad))}
+.upd{margin-left:1.4em;display:inline-flex;align-items:center;gap:.5em}
+.upd i{width:.45rem;height:.45rem;border-radius:50%;background:#d4ff4f}.upd i.snap{background:var(--mute)}
 .kick{font:500 .68rem/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
 .kick i{width:.5rem;height:.5rem;border-radius:50%;background:#d4ff4f}
 .kick i.snap{background:var(--mute)}
 .kick #st{letter-spacing:.04em;text-transform:none}
-h1{margin-top:.4rem;font-weight:200;font-size:clamp(1.5rem,2.1vw,2.2rem);line-height:1;letter-spacing:-.03em}
-h1 b{display:inline;margin-left:.22em;font-weight:800;letter-spacing:-.04em;
+h1{display:flex;align-items:center;gap:.1em;margin-top:0;font-weight:200;font-size:clamp(1.5rem,2.1vw,2.2rem);line-height:1;letter-spacing:-.03em}
+h1 b{display:inline;margin-left:.22em;margin-right:.5rem;font-weight:800;letter-spacing:-.04em;
   background:linear-gradient(100deg,var(--snow) 10%,#d4ff4f 45%,#3fe0ff 75%);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1 .info{margin-left:.3rem;opacity:.7}h1 .info:hover,h1 .info:focus-visible{opacity:1}
 .lede{display:none;margin-top:.35rem;font-size:.74rem;line-height:1.4;color:var(--mute)}
 
 /* bottom bar: footer line + compact legend, left of the rail */
@@ -63,10 +66,18 @@ h1 b{display:inline;margin-left:.22em;font-weight:800;letter-spacing:-.04em;
 footer{font:400 .64rem/1.5 var(--mono);color:var(--mute);margin-bottom:.3rem}
 footer b{color:var(--dim);font-weight:500;margin-right:.5em}
 footer div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.legend{display:flex;flex-wrap:wrap;gap:.05rem 1rem;font:400 .66rem/1.2 var(--sans);color:var(--mute)}
+.legbar{display:flex;align-items:center;gap:1rem}
+.legend{display:flex;flex-wrap:wrap;gap:.05rem 1rem;font:400 .8125rem/1.3 var(--sans);color:var(--mute)}
+.lgt{pointer-events:auto;margin-left:auto;font:500 .8125rem/1 var(--sans);color:var(--dim);background:none;border:1px solid var(--hair);border-radius:99px;padding:.3rem .8rem;cursor:pointer;transition:color .25s,border-color .25s}
+.lgt:hover,.lgt:focus-visible,.lgt[aria-expanded=true]{color:var(--snow);border-color:rgba(232,236,255,.35);outline:none}
+.lgt:focus-visible{box-shadow:0 0 0 2px #d4ff4f}
+.lgpop{pointer-events:auto;position:absolute;left:var(--pad);right:var(--pad);bottom:100%;margin-bottom:.2rem;padding:1rem 1.3rem 1.1rem;border-radius:12px;background:rgba(9,10,22,.97);border:1px solid rgba(232,236,255,.2);box-shadow:0 10px 32px rgba(0,0,0,.55);display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1.1rem 2rem;font:400 .8125rem/1.3 var(--sans);color:var(--mute)}
+.lgpop[hidden]{display:none}
+.lgpop .lgrp{align-content:start;gap:.15rem .1rem}
+.lgpop dt{width:100%;margin:0 0 .25rem;padding-bottom:.3rem;border-bottom:1px solid var(--hair)}
 .lgrp{display:flex;flex-wrap:wrap;align-items:center;gap:.02rem .08rem;min-width:0}
-.legend dt{font-size:.56rem;letter-spacing:.12em;text-transform:uppercase;margin-right:.3rem}
-.legend dd{display:contents}
+.legend dt,.lgpop dt{font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;margin-right:.3rem}
+.legend dd,.lgpop dd{display:contents}
 .lg{pointer-events:auto;display:inline-flex;align-items:center;gap:.34em;max-width:100%;padding:.08rem .38rem .08rem .26rem;border-radius:99px;border:1px solid transparent;cursor:default;white-space:nowrap;transition:background .25s,color .25s}
 .lg em{font-style:normal;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .lg:hover,.lg.on{background:rgba(255,255,255,.06);color:var(--snow)}
@@ -74,7 +85,7 @@ footer div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lg.m b{width:.5rem;height:.5rem;border-radius:50%;background:var(--c)}
 .lg.m{color:var(--dim)}
 .lg .cn{opacity:.75;font-variant-numeric:tabular-nums}
-.legend .sc{pointer-events:auto;display:inline-flex;align-items:center;padding:.08rem .3rem;color:var(--mute)}
+.legend .sc,.lgpop .sc{pointer-events:auto;display:inline-flex;align-items:center;padding:.08rem .3rem;color:var(--mute)}
 
 /* slim right rail: one line per site */
 .idx{position:fixed;z-index:3;top:0;right:0;bottom:0;width:var(--rail);padding:.7rem .55rem 1rem;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;background:rgba(9,10,22,.86);border-left:1px solid var(--hair)}
@@ -140,7 +151,7 @@ body.rc .row{grid-template-columns:1.25rem;justify-content:center;padding:.2rem 
   .row{grid-template-columns:1.4rem minmax(0,1fr) 3.4rem 1rem;padding:.38rem .4rem;font-size:.9rem}
   .row .g{width:1.4rem;height:1.4rem}
   #bot{position:relative;z-index:3;left:auto;right:auto;bottom:auto;padding:.8rem var(--pad) 1.2rem;background:rgba(5,6,11,.94)}
-  .legend{gap:.3rem .8rem}.lg,.legend .sc{white-space:normal}
+  .legend{gap:.3rem .8rem}.lg,.legend .sc,.lgpop .sc{white-space:normal}.lgpop{position:static;margin:0 0 .6rem;grid-template-columns:1fr}
   footer div{white-space:normal}
   #card{left:0;right:0;bottom:0;top:auto;width:auto;max-width:none;border-radius:14px 14px 0 0;pointer-events:auto;padding:.9rem 1rem calc(.9rem + env(safe-area-inset-bottom));font-size:.85rem}
   #card .cx{display:block}
@@ -178,8 +189,8 @@ dialog.pki::backdrop{background:rgba(3,4,8,.95)}
 <canvas id="orr" aria-hidden="true"></canvas>
 
 <header id="hd">
-  <p class="kick"><i id="dot" class="snap"></i>www.stroehmi.work &middot; DigiCert demo lab <span id="st">connecting&hellip;</span><button type="button" class="info" id="infoBtn" aria-haspopup="dialog" aria-controls="pkiDlg" title="Root CA G3 and Enterprise CA G1 form a binary star at the core. Internal CAs orbit on the inner shell, lab sites behind the perimeter, public sites further out, the ICAs hosted on DigiCert ONE on the outermost shell; public CAs shine from outside the system. Click for the PKI hierarchy and use cases.">i<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">PKI information</span></button></p>
-  <h1>Stroehmi<b>Demo Lab</b></h1>
+  
+  <h1>Stroehmi<b>PKI</b><button type="button" class="info" id="infoBtn" aria-haspopup="dialog" aria-controls="pkiDlg" title="Root CA G3 and Enterprise CA G1 form a binary star at the core. Internal CAs orbit on the inner shell, lab sites behind the perimeter, public sites further out, the ICAs hosted on DigiCert ONE on the outermost shell; public CAs shine from outside the system. Click for the PKI hierarchy and use cases.">i<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">PKI information</span></button></h1>
   <p class="lede">Shape = technology &middot; colour = enrollment &middot; hover a site for details</p>
 </header>
 <div id="sp" aria-hidden="true"></div>
@@ -193,9 +204,10 @@ dialog.pki::backdrop{background:rgba(3,4,8,.95)}
 <div id="bot">
   <footer>
     <div><b>This page</b><span id="self">TLS 1.3 &middot; X25519MLKEM768 hybrid key exchange &middot; CertCentral RSA 4096 via TLM agent</span></div>
-    <div><b>PKI</b>Stroehmi Enterprise CA G1 &middot; Root CA G3 &middot; S/MIME Root CA G3</div>
+    <div><b>PKI</b>Stroehmi Enterprise CA G1 &middot; Root CA G3 &middot; S/MIME Root CA G3<span class="upd"><i id="dot" class="snap"></i><span id="st">connecting&hellip;</span></span></div>
   </footer>
-  <dl class="legend" id="leg" aria-label="Legend"></dl>
+  <div class="legbar"><dl class="legend" id="leg" aria-label="Enrollment colours"></dl><button type="button" class="lgt" id="lgt" aria-expanded="false" aria-controls="lgp">Legend<span aria-hidden="true"> &#9652;</span></button></div>
+  <div class="lgpop" id="lgp" role="group" aria-label="Legend" hidden></div>
 </div>
 
 <div id="card" role="status" aria-live="polite"></div>
@@ -417,18 +429,21 @@ function renderRows(){
   applyFilter();
 }
 function lgItem(cls,key,inner,style,title){return '<span class="lg '+cls+'" data-f="'+key+'"'+(style?' style="'+style+'"':'')+(title?' title="'+esc(title)+'"':'')+'>'+inner+'</span>';}
+var lgp=document.getElementById("lgp"),lgt=document.getElementById("lgt");
+lgt.addEventListener("click",function(){var h=!lgp.hidden;lgp.hidden=h;lgt.setAttribute("aria-expanded",h?"false":"true");if(!h)lgt.firstChild.nextSibling.innerHTML=" \u25be";else lgt.firstChild.nextSibling.innerHTML=" \u25b4";});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!lgp.hidden){lgp.hidden=true;lgt.setAttribute("aria-expanded","false");lgt.focus();}});
 function renderLegend(){
   var used={t:{},m:{}};N.forEach(function(n){used.t[n.tech]=1;used.m[n.meth]=1;});
   var o='<div class="lgrp"><dt>Enroll</dt><dd>';
   Object.keys(METH).forEach(function(m){if(m!=="none"&&(used.m[m]||m==="sensor"))o+=lgItem("m","m:"+m,'<b></b>'+esc(METH[m].l),"--c:"+METH[m].c);});
-  o+='</dd></div><div class="lgrp"><dt>Tech</dt><dd>';
+  o+='</dd></div>';leg.innerHTML=o;o='<div class="lgrp"><dt>Tech</dt><dd>';
   Object.keys(TECH).forEach(function(t){if(used.t[t])o+=lgItem("t","t:"+t,glyphSVG(t)+"<em>"+esc(TECH[t].s||TECH[t].l)+"</em>","",TECH[t].l);});
   o+='</dd></div><div class="lgrp"><dt>CA</dt><dd>';
   o+=lgItem("c","",'<span style="color:'+FAM.g3.c+';display:inline-flex">'+sealSVG("g3")+'</span><em>Root G3</em>',"","Stroehmi Root CA G3 (core; internal G3 CAs chain to it)");
   CL.forEach(function(c){o+=lgItem("c","c:"+c.key,'<span style="color:'+FAM[c.fam].c+';display:inline-flex">'+sealSVG(c.fam)+'</span><em>'+esc(c.out?(c.fam==="le"?"Let\u2019s Encrypt "+c.cn:FAM[c.fam].l):caTag(c))+'</em><span class="cn">'+c.sites.length+'</span>',"",c.cn+(c.org?" \u2014 "+c.org:"")+" ("+SHN[c.sh]+")");});
   o+='</dd></div><div class="lgrp"><dt>Signal</dt><dd>'+lgItem("s","s:pq",PQSVG+"ML-KEM hybrid","color:"+PQC)+lgItem("s","s:w",ringSVG(AMB)+"&lt; 25 % life &amp; &lt; 7 d","color:"+AMB)+lgItem("s","s:x",ringSVG(RED)+"expired / offline","color:"+RED)+'</dd></div><div class="lgrp"><dt>Renew</dt><dd><span class="sc" title="A rocket flies from the site to its issuing CA, picks up the glowing certificate and brings it back; cadence is proportional to the certificate lifetime">1 trip = 1 renewal \u00b7 5 days \u2259 1 s</span></dd></div>';
-  leg.innerHTML=o;
-  Array.prototype.forEach.call(leg.querySelectorAll(".lg"),function(e){
+  lgp.innerHTML=o;
+  Array.prototype.forEach.call(document.querySelectorAll("#bot .lg"),function(e){
     e.addEventListener("mouseenter",function(){setFlt(e.getAttribute("data-f"));});
     e.addEventListener("mouseleave",function(){setFlt(null);});
   });
@@ -444,7 +459,7 @@ function applyFilter(){
   var f=flt||(hoverCA?"c:"+hoverCA.key:null);
   idx.classList.toggle("flt",!!f);
   N.forEach(function(n){if(n.row)n.row.classList.toggle("hi",!!f&&match(n,f));});
-  Array.prototype.forEach.call(leg.querySelectorAll(".lg"),function(e){e.classList.toggle("on",e.getAttribute("data-f")===f);});
+  Array.prototype.forEach.call(document.querySelectorAll("#bot .lg"),function(e){e.classList.toggle("on",e.getAttribute("data-f")===f);});
 }
 
 /* ---------- canvas: solar system ----------
@@ -714,7 +729,7 @@ if(RM){idx.addEventListener("mouseover",function(){redraw();});idx.addEventListe
 var SNAP=null;try{SNAP=JSON.parse(document.getElementById("snap").textContent);}catch(e){SNAP={sites:[]};}
 function hhmm(iso){var d=new Date(iso);if(isNaN(d))return "";return ("0"+d.getUTCHours()).slice(-2)+":"+("0"+d.getUTCMinutes()).slice(-2)+" UTC";}
 function setStatus(d,mode){var st=document.getElementById("st"),dot=document.getElementById("dot");
-  st.textContent=mode==="live"?"\u00b7 live \u00b7 updated "+hhmm(d.generated):mode==="stale"?"\u00b7 live \u00b7 updated "+hhmm(d.generated)+" \u00b7 stale":"\u00b7 snapshot "+hhmm(d.generated);
+  st.textContent=mode==="live"?"live \u00b7 updated "+hhmm(d.generated):mode==="stale"?"live \u00b7 updated "+hhmm(d.generated)+" \u00b7 stale":"snapshot "+hhmm(d.generated);
   dot.className=mode==="live"?"":"snap";}
 var curData=null;
 function apply(d,mode){var key=JSON.stringify(d.sites);curData=d;if(key!==lastKey){lastKey=key;build(d);size();if(RM)redraw();}setStatus(d,mode);}
