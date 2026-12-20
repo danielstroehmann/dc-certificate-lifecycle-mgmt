@@ -251,7 +251,6 @@ var METH={
  agent:{l:"TLM agent",c:"#d4ff4f"},
  acme:{l:"ACME",c:"#3fe0ff"},
  sensor:{l:"TLM sensor \u00b7 connector",c:"#ff9a6b"},
- plugin:{l:"TLM custom plugin",c:"#6f8bff"},
  api:{l:"API \u00b7 Terraform",c:"#ff6fd8"},
  own:{l:"self-issued",c:"#b48cff"},
  auto:{l:"AD auto-enroll",c:"#5cf2a8"},
@@ -279,10 +278,10 @@ var META=[
  ["rocket.iis","p","rocket.iis.stroehmi.work","iis","agent","","SNI \u00b7 Rocket","rocket"],
  ["racer.iis","p","racer.iis.stroehmi.work","iis","agent","","SNI \u00b7 Racer","racer"],
  ["certsister.iis","p","certsister.iis.stroehmi.work","iis","agent","","SNI \u00b7 Cert Sisters","certsister"],
- ["frontdoor.kemp","p","frontdoor.kemp.stroehmi.work","kemp","plugin","","TLM Kemp plugin \u00b7 DigiCert public","frontdoor"],
+ ["frontdoor.kemp","p","frontdoor.kemp.stroehmi.work","kemp","sensor","","TLM Kemp plugin \u00b7 DigiCert public","frontdoor"],
  ["www.terraform","p","www.terraform.stroehmi.work","terraform","api","Terraform + nginx","DigiCert provider","terraform"],
  ["www.kubernetes","p","www.kubernetes.stroehmi.work","k8s","acme","Kubernetes (k3s)","cert-manager","k8s"],
- ["kemp","i","kemp.internal.stroehmi.work","kemp","plugin","Kemp LoadMaster admin","TLM Kemp plugin \u00b7 G3","kemp"],
+ ["kemp","i","kemp.internal.stroehmi.work","kemp","sensor","Kemp LoadMaster admin","TLM Kemp plugin \u00b7 G3","kemp"],
  ["pca","i","pca.internal.stroehmi.work","pca","acme","Private CA (standalone)","local PCA ACME \u00b7 certbot","pca"],
  ["ot-ca","i","ot-ca.internal.stroehmi.work","stepca","own","","own CA","ot-ca"],
  ["demonstrator","i","demonstrator.internal.stroehmi.work","docker","acme","","certbot \u00b7 Internal Servers CA G3","dtm"],
@@ -651,7 +650,7 @@ function draw(){
   methLabels(hiL);
 }
 /* enrollment method on highlighted trust lines: one pill per line (<= 6), else one per CA + method near the CA */
-var MSHORT={agent:"Agent",acme:"ACME",api:"API",sensor:"Sensor",plugin:"Custom Plugin",own:"self-issued",auto:"AD auto-enroll",manual:"manual"};
+var MSHORT={agent:"Agent",acme:"ACME",api:"API",sensor:"Sensor",own:"self-issued",auto:"AD auto-enroll",manual:"manual"};
 function methPill(t,col,x,y){
   cx.font="600 11px "+SANS_C;var w=cx.measureText(t).width+12,h=17;
   x=Math.max(w/2+2,Math.min(W-w/2-2,x));y=Math.max(h/2+2,Math.min(H-h/2-2,y));
