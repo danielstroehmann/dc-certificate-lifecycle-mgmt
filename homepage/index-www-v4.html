@@ -26,7 +26,7 @@
   Renewal = PICKUP: a tiny carrier rocket (site enrollment colour) launches from the SITE, flies to the real issuing CA (aimed at its
   current position), docks briefly, loads the glowing certificate dot and carries it back; the site flashes on arrival. One rocket per site.
   Nobody pushes certificates to the endpoint, the endpoint fetches. No decorative motion.
-  Layout: orrery uses the viewport; slim collapsible rail on the right (one line per site), one shared detail card on hover/focus/tap
+  Layout: orrery uses the viewport; slim collapsible rail on the right (one line per site), one shared detail card on hover/focus/tap, docked in the orrery corner farthest from the hovered object
   (rail row or orrery node), compact legend bar at the bottom. <800 px: orrery on top, rail below, card as bottom sheet.
   /status.json every 5 min, embedded snapshot as fallback. System fonts, no external requests.
   Pauses when hidden; prefers-reduced-motion = still frame.
@@ -124,7 +124,7 @@ body.rc .grp h2{justify-content:center;padding:0 0 .3rem}body.rc .grp h2 .n{marg
 body.rc .row{grid-template-columns:1.25rem;justify-content:center;padding:.2rem 0}
 
 /* shared detail card (rail row or orrery node) */
-#card{position:fixed;z-index:6;left:0;top:0;width:300px;max-width:calc(100vw - 16px);padding:.7rem .85rem .75rem;border-radius:12px;background:rgba(9,10,22,.97);border:1px solid rgba(232,236,255,.2);box-shadow:0 10px 32px rgba(0,0,0,.55);pointer-events:none;visibility:hidden;font-size:.78rem;line-height:1.4;color:var(--dim)}
+#card{position:fixed;z-index:6;left:0;top:0;width:264px;max-width:calc(100vw - 16px);padding:.6rem .75rem .65rem;border-radius:12px;background:rgba(9,10,22,.86);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(232,236,255,.2);box-shadow:0 10px 32px rgba(0,0,0,.55);pointer-events:none;visibility:hidden;font-size:.74rem;line-height:1.35;color:var(--dim)}
 #card.on{visibility:visible}
 #card h3{display:flex;align-items:center;gap:.55rem;font:600 .86rem/1.25 var(--sans);color:var(--snow);word-break:break-all;padding-right:1.4rem}
 #card h3 .g{flex:none;width:1.5rem;height:1.5rem;color:var(--c)}
@@ -684,7 +684,7 @@ window.addEventListener("click",function(e){if(cvHover&&hover&&hover.pub&&e.targ
 var lastOn=null;
 function sync(){var cur=hover;if(cur!==lastOn){if(lastOn&&lastOn.row)lastOn.row.classList.remove("on");if(cur&&cur.row)cur.row.classList.add("on");lastOn=cur;}syncCard();}
 /* one shared detail card: rail row, orrery node or CA */
-var card=document.getElementById("card"),cardKey=null;
+var card=document.getElementById("card"),cardKey=null,cardCorner=-1;
 function dd2(t,v,c){return '<dt>'+t+'</dt><dd'+(c?' class="'+c+'"':'')+'>'+v+'</dd>';}
 function cardNode(n){
   var s=n.s,o='<button type="button" class="cx" aria-label="Close">\u00d7</button><h3 style="--c:'+n.col+'"><span class="g">'+nodeSVG(n)+'</span><span>'+esc(n.fqdn)+'</span></h3><dl>';
@@ -714,11 +714,14 @@ card.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(
 document.addEventListener("click",function(e){if(mob&&e.target.closest&&!e.target.closest(".row,#card,.lg")){tapped=null;hover=null;}});
 function syncCard(){
   var t=hover||hoverCA,key=!t?null:hover?"n:"+hover.id+":"+lastKey.length+":"+Math.round(hover.hl||0):"c:"+hoverCA.key;
-  if(key!==cardKey){cardKey=key;if(!t){card.classList.remove("on");return;}card.innerHTML=hover?cardNode(hover):cardCA(hoverCA);card.classList.add("on");}
+  if(key!==cardKey){if(!cardKey||!key||cardKey.split(":").slice(0,2).join()!==key.split(":").slice(0,2).join())cardCorner=-1;cardKey=key;if(!t){card.classList.remove("on");return;}card.innerHTML=hover?cardNode(hover):cardCA(hoverCA);card.classList.add("on");}
   if(!t||mob){card.style.left=card.style.top="";return;}
   var cw=card.offsetWidth,ch=card.offsetHeight,x,y,rl=idx.getBoundingClientRect().left;
-  if(hover&&hsrc==="row"&&hover.row){var rr=hover.row.getBoundingClientRect();x=rl-cw-10;y=rr.top+rr.height/2-ch/2;}
-  else{var p=hover?pos(hover):posC(hoverCA);x=p.x+24*US;if(x+cw>rl-8)x=p.x-cw-24*US;y=p.y-ch/2;}
+  /* dock in the orrery corner farthest from the hovered object; corner is fixed per object so the card never jumps */
+  var hb=document.getElementById("hd").getBoundingClientRect().bottom,bt=document.getElementById("bot").getBoundingClientRect().top,m=12,
+      cs=[[m,hb+m],[rl-cw-m,m],[m,bt-ch-m],[rl-cw-m,bt-ch-m]];
+  if(cardCorner<0){var p=hover?pos(hover):posC(hoverCA),bd=-1;cs.forEach(function(c,i){var d=Math.hypot(c[0]+cw/2-p.x,c[1]+ch/2-p.y);if(d>bd){bd=d;cardCorner=i;}});}
+  x=cs[cardCorner][0];y=cs[cardCorner][1];
   x=Math.max(8,x);y=Math.max(8,Math.min(H-ch-8,y));
   card.style.left=Math.round(x)+"px";card.style.top=Math.round(y)+"px";}
 if(RM){idx.addEventListener("mouseover",function(){redraw();});idx.addEventListener("mouseout",function(){redraw();});}
