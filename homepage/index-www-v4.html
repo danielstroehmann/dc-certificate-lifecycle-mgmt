@@ -493,7 +493,7 @@ function size(){
 function rK(){return R*0.085}function rC(){return R*0.30}function rI(){return R*0.56}function rPer(){return R*0.78}function rP(){return R}function rX(){return R*1.16}function rH(){return R*1.34}function rO(){return R*1.6}
 function pos(n){var a=n.a+(n.pub?rotP:rotI)-Math.PI/2,r=n.pub?rP():rI();return {x:C.x+Math.cos(a)*r,y:C.y+Math.sin(a)*r*E,a:a,z:Math.sin(a)};}
 function posC(c){
-  if(c.out){var o=c.a+rotH,x=C.x+Math.cos(o)*rH(),y=C.y+Math.sin(o)*rH()*E;return {x:Math.max(16,Math.min(XM-16,x)),y:Math.max(YT,y),a:o,z:-1};}
+  if(c.out){var o=c.a+rotH,x=C.x+Math.cos(o)*rH(),y=C.y+Math.sin(o)*rH()*E;return {x:x,y:y,a:o,z:-1};}
   if(c.sh===0){var k=(c===CORE1?Math.PI:0)+rotK;return {x:C.x+Math.cos(k)*rK(),y:C.y+Math.sin(k)*rK()*E,a:k,z:Math.sin(k)};}
   var h=c.sh===2,b=c.a+(h?rotH:rotC),r=h?rX():rC();return {x:C.x+Math.cos(b)*r,y:C.y+Math.sin(b)*r*E,a:b,z:Math.sin(b)};
 }
@@ -620,10 +620,11 @@ function draw(){
     cx.strokeStyle="rgba("+rgb(FAM[c.par.fam].c)+","+((hi?0.65:f?0.04:0.1)*c.al).toFixed(3)+")";cx.lineWidth=hi?1.5:1;cx.beginPath();cx.moveTo(q.x,q.y);cx.lineTo(rp.x,rp.y);cx.stroke();});
   cx.lineWidth=1;
   var hiL=[];
-  /* trust lines: issuing CA -> site, in the site's enrollment colour (bright only when active) */
+  /* trust lines: issuing CA -> site, in the site's enrollment colour, drawn only when active */
   N.forEach(function(n){if(!n.ca||n.down||!CAS[n.ca])return;var c=CAS[n.ca],a=posC(c),b=pos(n),hi=n===cur||(f&&match(n,f));
     if(hi)hiL.push({n:n,c:c,a:a,b:b});
-    var al=hi?0.55:f?0.025:0.075;cx.strokeStyle="rgba("+n.rgb+","+(al*n.al*c.al).toFixed(3)+")";cx.lineWidth=hi?1.4:1.2;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke();});
+    if(!hi)return;/* site -> CA lines only while active; the faint root -> ICA net stays */
+    var al=0.55;cx.strokeStyle="rgba("+n.rgb+","+(al*n.al*c.al).toFixed(3)+")";cx.lineWidth=hi?1.4:1.2;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke();});
   cx.lineWidth=1;
   /* renewal trips: rocket site -> issuing CA (aimed at its current position), dock, pick up the glowing certificate, back */
   for(i=0;i<bub.length;i++){
