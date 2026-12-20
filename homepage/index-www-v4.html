@@ -507,7 +507,7 @@ var SCALE=0.2;
 function interval(n){return Math.max(0.75,n.life/24*SCALE);}
 
 function step(dt){
-  T+=dt;rotP+=dt*0.008;rotI+=dt*0.014;rotC+=dt*0.024;rotH+=dt*0.012;rotK+=dt*0.09;
+  T+=dt;rotP+=dt*0.008;rotI+=dt*0.014;rotC+=dt*0.024;rotH+=dt*0.012;if(!coreHold())rotK+=dt*0.09;
   var k=Math.min(1,dt*1.2);
   N.forEach(function(n){n.a+=wrap(n.ta-n.a)*k;n.al+=(1-n.al)*k;n.flash=Math.max(0,n.flash-dt*1.5);});
   CB.forEach(function(c){c.a+=wrap(c.ta-c.a)*k;c.al+=(1-c.al)*k;c.flash=Math.max(0,c.flash-dt*2);});
@@ -679,9 +679,12 @@ function methLabels(L){
 function redraw(){draw();sync();}
 
 /* ---------- interaction ---------- */
-var cvHover=false;
+var cvHover=false,MX=-1e4,MY=-1e4;
+/* the binary star stops while the pointer is near the core or a core star is active, so it can be hovered */
+document.addEventListener("mouseleave",function(){MX=MY=-1e4;});
+function coreHold(){return hoverCA===CORE3||hoverCA===CORE1||Math.hypot(MX-C.x,(MY-C.y)/E)<rK()+28*US;}
 window.addEventListener("mousemove",function(e){
-  if(mob)return;var best=null,bc=null,bd=14*US;
+  MX=e.clientX;MY=e.clientY;if(mob)return;var best=null,bc=null,bd=14*US;
   N.forEach(function(n){var p=pos(n),d=Math.hypot(p.x-e.clientX,p.y-e.clientY);if(d<bd){bd=d;best=n;}});
   if(!best)CB.forEach(function(c){var p=posC(c),d=Math.hypot(p.x-e.clientX,p.y-e.clientY);if(d<bd){bd=d;bc=c;}});
   if(e.target.closest&&e.target.closest(".idx,a,#card,#bot")){best=null;bc=null;}
