@@ -256,6 +256,7 @@ var METH={
  api:{l:"API \u00b7 Terraform",c:"#ff6fd8"},
  own:{l:"issued by own CA",c:"#b48cff"},
  scep:{l:"SCEP",c:"#3ef0b0"},
+ cmp:{l:"CMP \u00b7 user cert",c:"#ee8cff"},
  auto:{l:"AD auto-enroll",c:"#5cf2a8"},
  manual:{l:"manual",c:"#9aa3c0"},
  none:{l:"no TLS",c:"#cfd3e6"}
@@ -270,7 +271,7 @@ var FAM={
  other:{l:"other CA",c:"#c9c9c9",rays:3}
 };
 var AMB="#ffb020",RED="#ff4d6d",PQC="#eef0ff";
-/* id, vis, fqdn, tech, method, tech label (opt), note, short label, self, no TLS */
+/* id, vis, fqdn, tech, method, tech label (opt), note, short label, self, no TLS, second method + CA (opt, e.g. a user cert) */
 var META=[
  ["www","p","www.stroehmi.work","apache","agent","","Public Homepage \u00b7 CertCentral","www",1],
  ["www.apache","p","www.apache.stroehmi.work","apache","agent","","CertCentral","apache"],
@@ -288,10 +289,12 @@ var META=[
  ["pca","i","pca.internal.stroehmi.work","pca","acme","Private CA (standalone)","local PCA ACME \u00b7 certbot","pca"],
  ["ot-ca","i","ot-ca.internal.stroehmi.work","stepca","own","","own CA","ot-ca"],
  ["demonstrator","i","demonstrator.internal.stroehmi.work","docker","acme","","certbot \u00b7 Internal Servers CA G3","dtm"],
- ["sps-01","o","sps-01.ot.internal.stroehmi.work","plc","scep","PLC (SPS) \u00b7 OPC UA + HTTPS","fake PLC \u00b7 SCEP \u00b7 OT Issuing CA G3","sps-01"],
- ["sps-02","o","sps-02.ot.internal.stroehmi.work","plc","scep","Line monitor \u00b7 OPC UA client of SPS-01","SCEP \u00b7 OT Issuing CA G3 \u00b7 operator cert from PCA (CMP)","sps-02"],
+ ["sps-01","o","sps-01.ot.internal.stroehmi.work","plc","scep","PLC (SPS) \u00b7 OPC UA server + HTTPS","SCEP \u00b7 OT Issuing CA G3 + HMI user cert via CMP \u00b7 Internal Users CA G3","sps-01",0,0,"cmp","Stroehmi Internal Users CA G3"],
+ ["sps-02","o","sps-02.ot.internal.stroehmi.work","plc","scep","Line monitor \u00b7 OPC UA client of SPS-01","SCEP \u00b7 OT Issuing CA G3 + user cert via CMP \u00b7 Internal Users CA G3","sps-02",0,0,"cmp","Stroehmi Internal Users CA G3"],
  ["frontdoor","i","frontdoor.internal.stroehmi.work","iis","agent","IIS behind Kemp","Internal Servers CA G3","Kemp backend"],
 ];
+/* site -> site relations (from, to, label): dashed line, shown while either end is active */
+var REL=[["sps-02","sps-01","OPC UA client"]];
 var MIDX={};META.forEach(function(m){MIDX[m[0]]=m;});
 
 function rgb(h){var n=parseInt(h.slice(1),16);return (n>>16)+","+((n>>8)&255)+","+(n&255);}
@@ -371,7 +374,7 @@ function build(d){
     var id=m[0],s=st[id]||null,n=NODES[id];
     if(!n){n=NODES[id]={id:id,a:null,al:0,flash:0,next:null};}
     seen[id]=1;
-    n.pub=m[1]==="p";n.ot=m[1]==="o";n.fqdn=(s&&s.fqdn)||m[2];n.tech=TECH[m[3]]?m[3]:"unk";n.meth=METH[m[4]]?m[4]:"none";n.techL=m[5]||TECH[n.tech].l;n.note=m[6];n.short=m[7];n.self=!!m[8];n.notls=!!m[9];
+    n.pub=m[1]==="p";n.ot=m[1]==="o";n.fqdn=(s&&s.fqdn)||m[2];n.tech=TECH[m[3]]?m[3]:"unk";n.meth=METH[m[4]]?m[4]:"none";n.techL=m[5]||TECH[n.tech].l;n.note=m[6];n.short=m[7];n.self=!!m[8];n.notls=!!m[9];n.meth2=METH[m[10]]?m[10]:null;n.ca2=n.meth2&&CAT[m[11]]?m[11]:null;
     n.s=s;n.down=!!(s&&s.reachable===false);n.missing=!s&&!n.notls;
     n.days=s&&typeof s.days_left==="number"?s.days_left:null;
     /* status from hours left vs. lifetime: a 24 h cert with hours left is healthy */
@@ -453,7 +456,7 @@ var lgp=document.getElementById("lgp"),lgt=document.getElementById("lgt");
 lgt.addEventListener("click",function(){var h=!lgp.hidden;lgp.hidden=h;lgt.setAttribute("aria-expanded",h?"false":"true");if(!h)lgt.firstChild.nextSibling.innerHTML=" \u25be";else lgt.firstChild.nextSibling.innerHTML=" \u25b4";});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!lgp.hidden){lgp.hidden=true;lgt.setAttribute("aria-expanded","false");lgt.focus();}});
 function renderLegend(){
-  var used={t:{},m:{}};N.forEach(function(n){used.t[n.tech]=1;used.m[n.meth]=1;});
+  var used={t:{},m:{}};N.forEach(function(n){used.t[n.tech]=1;used.m[n.meth]=1;if(n.meth2)used.m[n.meth2]=1;});
   var o='<div class="lgrp"><dt>Enroll</dt><dd>';
   Object.keys(METH).forEach(function(m){if(m!=="none"&&(used.m[m]||m==="sensor"))o+=lgItem("m","m:"+m,'<b></b>'+esc(METH[m].l),"--c:"+METH[m].c);});
   o+='</dd></div>';leg.innerHTML=o;o='<div class="lgrp"><dt>Tech</dt><dd>';
@@ -471,7 +474,9 @@ function renderLegend(){
 function renderSelf(){var n=NODES.www;if(!n||!n.s)return;var s=n.s,el=document.getElementById("self");if(!el)return;
   if(n.down){el.textContent="status unavailable";return;}
   el.textContent=(s.tls||"TLS")+" \u00b7 "+(n.pq?s.kex+" hybrid key exchange":prettyKex(s.kex))+" \u00b7 "+prettyKey(s.key)+" \u00b7 "+(n.fam==="self"?"self-signed (CertCentral via TLM agent pending)":s.issuer);}
-function match(n,f){if(!f)return true;var t=f.slice(0,2),v=f.slice(2);
+function match(n,f){return match1(n,f)||!!(f&&n.ca2&&(f==="c:"+n.ca2||f==="m:"+n.meth2));}
+/* primary certificate only */
+function match1(n,f){if(!f)return true;var t=f.slice(0,2),v=f.slice(2);
   if(t==="m:")return n.meth===v;if(t==="t:")return n.tech===v;if(t==="c:")return n.ca===v;
   if(f==="s:pq")return n.pq&&!n.down;if(f==="s:w")return n.urg===1;if(f==="s:x")return n.urg===2||n.down;return true;}
 function setFlt(f){flt=f;applyFilter();if(RM)redraw();}
@@ -640,10 +645,17 @@ function draw(){
   cx.lineWidth=1;
   var hiL=[];
   /* trust lines: issuing CA -> site, in the site's enrollment colour, drawn only when active */
-  N.forEach(function(n){if(!n.ca||n.down||!CAS[n.ca])return;var c=CAS[n.ca],a=posC(c),b=pos(n),hi=n===cur||(f&&match(n,f));
-    if(hi)hiL.push({n:n,c:c,a:a,b:b});
+  N.forEach(function(n){if(!n.ca||n.down||!CAS[n.ca])return;var c=CAS[n.ca],a=posC(c),b=pos(n),hi=n===cur||(f&&match1(n,f));
+    if(hi)hiL.push({n:n,c:c,a:a,b:b,m:n.meth});
     if(!hi)return;/* site -> CA lines only while active; the faint root -> ICA net stays */
     var al=0.55;cx.strokeStyle="rgba("+n.rgb+","+(al*n.al*c.al).toFixed(3)+")";cx.lineWidth=hi?1.4:1.2;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke();});
+  /* second certificate (e.g. a user cert via CMP): line to its CA in that method's colour, also only when active */
+  N.forEach(function(n){if(!n.ca2||n.down)return;var c=CAT[n.ca2],hi=n===cur||(f&&(f==="c:"+n.ca2||f==="m:"+n.meth2));if(!hi)return;
+    var a=posC(c),b=pos(n),col=rgb(METH[n.meth2].c);hiL.push({n:n,c:c,a:a,b:b,m:n.meth2});
+    cx.strokeStyle="rgba("+col+","+(0.55*n.al*c.al).toFixed(3)+")";cx.lineWidth=1.4;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke();});
+  /* site -> site relations (OPC UA): subtle dashed line while either end is active */
+  var relL=[];REL.forEach(function(r){var x=NODES[r[0]],y=NODES[r[1]];if(!x||!y||(cur!==x&&cur!==y))return;var a=pos(x),b=pos(y);relL.push({a:a,b:b,t:r[2]});
+    cx.save();cx.setLineDash([3,4]);cx.strokeStyle="rgba(207,211,230,.5)";cx.lineWidth=1.2;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke();cx.restore();});
   cx.lineWidth=1;
   /* renewal trips: rocket site -> issuing CA (aimed at its current position), dock, pick up the glowing certificate, back */
   for(i=0;i<bub.length;i++){
@@ -668,18 +680,21 @@ function draw(){
   N.forEach(function(n){bodies.push({n:n,p:pos(n)});});
   bodies.sort(function(a,b){return a.p.y-b.p.y;});
   bodies.forEach(function(o){
-    if(o.c){var c=o.c,on=c===curCA,dim=f&&!(f==="c:"+c.key||(c.par&&f==="c:"+c.par.key)||c.sites.some(function(n){return match(n,f);}));
+    if(o.c){var c=o.c,on=c===curCA||(!!cur&&cur.ca2===c.key),dim=f&&!caMatch(c,f);
       cx.save();cx.globalAlpha=c.al*(dim?0.25:1);if(c.root)drawStarCA(c,o.p,on,1);else if(c.ext)drawStarCA(c,o.p,on);else drawPlanetCA(c,o.p,on);cx.restore();}
     else drawNode(o.n,o.p,o.n===cur,f&&!match(o.n,f));
   });
   /* CA labels on top: short tag for private CAs, name for public stars, full name when active */
-  CB.forEach(function(c){var on=c===curCA,dim=f&&!(f==="c:"+c.key||(c.par&&f==="c:"+c.par.key)||c.sites.some(function(n){return match(n,f);}));
+  CB.forEach(function(c){var on=c===curCA||(!!cur&&cur.ca2===c.key),dim=f&&!caMatch(c,f);
     if(mob&&!c.ext&&!on)return;
     cx.save();cx.globalAlpha=c.al*(dim&&!on?0.3:1);if(c.sh===0&&!on)coreTag(c,posC(c));else caLabel(c,posC(c),on);cx.restore();});
   methLabels(hiL);
+  relL.forEach(function(l){methPill(l.t,"#cfd3e6",(l.a.x+l.b.x)/2,(l.a.y+l.b.y)/2);});
 }
+/* a CA stays lit under a filter if it, its root or one of its sites (also via a second certificate) matches */
+function caMatch(c,f){return f==="c:"+c.key||(c.par&&f==="c:"+c.par.key)||c.sites.some(function(n){return match1(n,f);})||N.some(function(n){return n.ca2===c.key&&match(n,f);});}
 /* enrollment method on highlighted trust lines: one pill per line (<= 6), else one per CA + method near the CA */
-var MSHORT={agent:"Agent",acme:"ACME",api:"API",sensor:"Sensor",own:"own CA",scep:"SCEP",auto:"AD auto-enroll",manual:"manual"};
+var MSHORT={agent:"Agent",acme:"ACME",api:"API",sensor:"Sensor",own:"own CA",scep:"SCEP",cmp:"CMP",auto:"AD auto-enroll",manual:"manual"};
 function methPill(t,col,x,y){
   cx.font="600 11px "+SANS_C;var w=cx.measureText(t).width+12,h=17;
   x=Math.max(w/2+2,Math.min(W-w/2-2,x));y=Math.max(h/2+2,Math.min(H-h/2-2,y));
@@ -688,8 +703,8 @@ function methPill(t,col,x,y){
   cx.fillStyle=col;cx.textAlign="center";cx.textBaseline="middle";cx.fillText(t,x,y+0.5);}
 function methLabels(L){
   if(!L.length)return;cx.save();
-  if(L.length<=6)L.forEach(function(l){var t=MSHORT[l.n.meth];if(t)methPill(t,METH[l.n.meth].c,(l.a.x+l.b.x)/2,(l.a.y+l.b.y)/2);});
-  else{var g={},o=[];L.forEach(function(l){var m=l.n.meth;if(!MSHORT[m])return;var k=l.c.key,d=Math.hypot(l.b.x-l.a.x,l.b.y-l.a.y)||1;
+  if(L.length<=6)L.forEach(function(l){var t=MSHORT[l.m];if(t)methPill(t,METH[l.m].c,(l.a.x+l.b.x)/2,(l.a.y+l.b.y)/2);});
+  else{var g={},o=[];L.forEach(function(l){var m=l.m;if(!MSHORT[m])return;var k=l.c.key,d=Math.hypot(l.b.x-l.a.x,l.b.y-l.a.y)||1;
       if(!g[k]){g[k]={a:l.a,out:l.c.out,dx:0,dy:0,m:{}};o.push(k);}var e=g[k];e.dx+=(l.b.x-l.a.x)/d;e.dy+=(l.b.y-l.a.y)/d;e.m[m]=(e.m[m]||0)+1;});
     o.forEach(function(k){var e=g[k],d=Math.hypot(e.dx,e.dy)||1,r=(mob?56:74)+(e.out?40:0),ms=Object.keys(e.m).sort(function(x,y){return e.m[y]-e.m[x];}),
       x=e.a.x+e.dx/d*r,y=e.a.y+e.dy/d*r-(ms.length-1)*10.5;
@@ -731,6 +746,8 @@ function cardNode(n){
     o+=dd2("Key exchange",(n.pq?PQSVG:"")+esc(prettyKex(s.kex))+(s.tls?' <u>'+esc(s.tls)+'</u>':""));
     o+=dd2("Left / life",'<span class="'+(n.urg>1?"x":n.urg?"w":"")+'">'+dayText(n)+'</span>');
   }
+  if(n.ca2)o+=dd2("User cert",'<b class="mb" style="--c:'+METH[n.meth2].c+'"></b>'+esc(METH[n.meth2].l)+' <u>\u2014 '+esc(caShort(n.ca2,"g3"))+'</u>');
+  REL.forEach(function(r){if(r[0]===n.id&&NODES[r[1]])o+=dd2("OPC UA","client of "+esc(NODES[r[1]].short));else if(r[1]===n.id&&NODES[r[0]])o+=dd2("OPC UA","server for "+esc(NODES[r[0]].short));});
   if(n.note)o+=dd2("Note",esc(n.note),"mu");
   o+='</dl>';
   if(!n.pub)o+='<span class="op">'+(n.ot?"OT":"Internal")+' \u00b7 not reachable from the internet</span>';
@@ -744,6 +761,7 @@ function cardCA(c){
   if(c.par)o+=dd2("Issued by",esc(c.par.cn));
   var kids=CB.filter(function(x){return x.par===c;});if(kids.length)o+=dd2("Signs",kids.map(function(x){return esc(caShort(x.cn,x.fam));}).join(", "));
   o+=dd2("Issues",c.sites.map(function(n){return esc(railName(n));}).join(", ")||"\u2014");
+  var u=N.filter(function(n){return n.ca2===c.key;});if(u.length)o+=dd2("User certs",u.map(function(n){return esc(railName(n))+" <u>"+esc(MSHORT[n.meth2]||"")+"</u>";}).join(", "));
   return o+'</dl>';}
 card.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".cx")){hover=null;hoverCA=null;tapped=null;applyFilter();}});
 document.addEventListener("click",function(e){if(mob&&e.target.closest&&!e.target.closest(".row,#card,.lg")){tapped=null;hover=null;}});
