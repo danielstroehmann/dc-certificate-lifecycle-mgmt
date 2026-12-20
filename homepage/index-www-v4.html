@@ -208,6 +208,7 @@ var TECH={
 var METH={
  agent:{l:"TLM agent",c:"#d4ff4f"},
  acme:{l:"ACME",c:"#3fe0ff"},
+ sensor:{l:"TLM sensor \u00b7 connector",c:"#ff9a6b"},
  api:{l:"API \u00b7 Terraform",c:"#ff6fd8"},
  own:{l:"self-issued",c:"#b48cff"},
  auto:{l:"AD auto-enroll",c:"#5cf2a8"},
@@ -368,7 +369,7 @@ function lgItem(cls,key,inner,style,title){return '<span class="lg '+cls+'" data
 function renderLegend(){
   var used={t:{},m:{}};N.forEach(function(n){used.t[n.tech]=1;used.m[n.meth]=1;});
   var o='<dt>Enroll</dt><dd>';
-  Object.keys(METH).forEach(function(m){if(m!=="none"&&used.m[m])o+=lgItem("m","m:"+m,'<b></b>'+esc(METH[m].l),"--c:"+METH[m].c);});
+  Object.keys(METH).forEach(function(m){if(m!=="none"&&(used.m[m]||m==="sensor"))o+=lgItem("m","m:"+m,'<b></b>'+esc(METH[m].l),"--c:"+METH[m].c);});
   o+='</dd><dt>Tech</dt><dd>';
   Object.keys(TECH).forEach(function(t){if(used.t[t])o+=lgItem("t","t:"+t,glyphSVG(t)+"<em>"+esc(TECH[t].s||TECH[t].l)+"</em>","",TECH[t].l);});
   o+='</dd><dt>CA</dt><dd>';
@@ -403,6 +404,7 @@ var RM=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 var bub=[];
 var T=0,rotP=0,rotI=0,rotC=0;
 var MONO='ui-monospace,"SF Mono",Menlo,Consolas,monospace';
+var SANS_C=(getComputedStyle(document.documentElement).getPropertyValue("--sans")||"").trim()||"sans-serif";
 
 function size(){
   DPR=Math.min(window.devicePixelRatio||1,2);W=window.innerWidth;H=window.innerHeight;
@@ -533,8 +535,10 @@ function draw(){
   shellName("INTERNAL SITES",rI()+(mob?7:9),"rgba(179,166,255,.6)",ns);
   cx.strokeStyle="rgba(255,207,122,.38)";ell(rC());cx.stroke();cx.lineWidth=1;
   drawSun();
+  var hiL=[];
   /* trust lines: issuing CA -> site, in the site's enrollment colour (bright only when active) */
   N.forEach(function(n){if(!n.ca||n.down||!CAS[n.ca])return;var c=CAS[n.ca],a=posC(c),b=pos(n),hi=n===cur||(f&&match(n,f));
+    if(hi)hiL.push({n:n,c:c,a:a,b:b});
     var al=hi?0.55:f?0.025:0.075;cx.strokeStyle="rgba("+n.rgb+","+(al*n.al*c.al).toFixed(3)+")";cx.lineWidth=hi?1.4:1.2;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke();});
   cx.lineWidth=1;
   /* certificate bubbles: issuing CA -> site */
@@ -557,7 +561,25 @@ function draw(){
   CL.forEach(function(c){var on=c===curCA,dim=f&&!(f==="c:"+c.key||c.sites.some(function(n){return match(n,f);}));
     if(mob&&!c.out&&!on)return;
     cx.save();cx.globalAlpha=c.al*(dim&&!on?0.3:1);caLabel(c,posC(c),on);cx.restore();});
+  methLabels(hiL);
 }
+/* enrollment method on highlighted trust lines: one pill per line (<= 6), else one per CA + method near the CA */
+var MSHORT={agent:"Agent",acme:"ACME",api:"API",sensor:"Sensor",own:"self-issued",auto:"AD auto-enroll",manual:"manual"};
+function methPill(t,col,x,y){
+  cx.font="600 11px "+SANS_C;var w=cx.measureText(t).width+12,h=17;
+  x=Math.max(w/2+2,Math.min(W-w/2-2,x));y=Math.max(h/2+2,Math.min(H-h/2-2,y));
+  cx.fillStyle="rgba(7,8,16,.9)";cx.strokeStyle=col;cx.lineWidth=1;cx.beginPath();
+  if(cx.roundRect)cx.roundRect(x-w/2,y-h/2,w,h,h/2);else cx.rect(x-w/2,y-h/2,w,h);cx.fill();cx.stroke();
+  cx.fillStyle=col;cx.textAlign="center";cx.textBaseline="middle";cx.fillText(t,x,y+0.5);}
+function methLabels(L){
+  if(!L.length)return;cx.save();
+  if(L.length<=6)L.forEach(function(l){var t=MSHORT[l.n.meth];if(t)methPill(t,METH[l.n.meth].c,(l.a.x+l.b.x)/2,(l.a.y+l.b.y)/2);});
+  else{var g={},o=[];L.forEach(function(l){var m=l.n.meth;if(!MSHORT[m])return;var k=l.c.key,d=Math.hypot(l.b.x-l.a.x,l.b.y-l.a.y)||1;
+      if(!g[k]){g[k]={a:l.a,out:l.c.out,dx:0,dy:0,m:{}};o.push(k);}var e=g[k];e.dx+=(l.b.x-l.a.x)/d;e.dy+=(l.b.y-l.a.y)/d;e.m[m]=(e.m[m]||0)+1;});
+    o.forEach(function(k){var e=g[k],d=Math.hypot(e.dx,e.dy)||1,r=(mob?56:74)+(e.out?40:0),ms=Object.keys(e.m).sort(function(x,y){return e.m[y]-e.m[x];}),
+      x=e.a.x+e.dx/d*r,y=e.a.y+e.dy/d*r-(ms.length-1)*10.5;
+      ms.forEach(function(m,i){methPill(MSHORT[m]+" \u00d7"+e.m[m],METH[m].c,x,y+i*21);});});}
+  cx.restore();}
 function redraw(){draw();sync();}
 
 /* ---------- interaction ---------- */
