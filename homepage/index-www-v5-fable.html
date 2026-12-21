@@ -9,7 +9,7 @@
 <meta name="description" content="Stroehmi PKI - the front door of a DigiCert demo PKI. A live trust orrery of every demo site: the root CAs as a binary star at the centre, internal CAs on the inner shell, internal sites, OT devices and public sites on their own orbits, CAs hosted by DigiCert on the outer dotted shell.">
 <title>Stroehmi PKI</title>
 <!--
-  TRUST ORRERY (www v5 "Lumen", front door, live)
+  TRUST ORRERY (www v5 fable "Orrery in relief" (culmination of v6-v9), front door, live)
   A composed, static orrery on stacked plates (internet, internal network, trust core): shells are evenly spaced, every body has a designed position.
   Shells inside out (radius in R = outer shell):
     core roots (trusted trio on one orbit, Product Root E1 on its own dotted orbit, dashed rim)
@@ -57,7 +57,7 @@ footer b{color:var(--dim);font-weight:500;margin-right:.5em}
 footer div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .legbar{display:flex;align-items:center;gap:1rem}
 .legend{display:flex;flex-wrap:wrap;gap:.05rem 1rem;font:400 .8125rem/1.3 var(--sans);color:var(--mute)}
-.lgt{pointer-events:auto;margin-left:auto;font:500 .8125rem/1 var(--sans);color:var(--dim);background:rgba(8,10,22,.5);border:1px solid var(--hair);border-radius:99px;padding:.32rem .85rem;cursor:pointer;transition:color .25s,border-color .25s,background .25s}
+.lgt{pointer-events:auto;margin-left:auto;flex:none;white-space:nowrap;font:500 .8125rem/1 var(--sans);color:var(--dim);background:rgba(8,10,22,.5);border:1px solid var(--hair);border-radius:99px;padding:.32rem .85rem;cursor:pointer;transition:color .25s,border-color .25s,background .25s}
 .lgt:hover,.lgt:focus-visible,.lgt[aria-expanded=true]{color:var(--snow);border-color:rgba(232,236,255,.35);outline:none}
 .lgt:focus-visible{box-shadow:0 0 0 2px var(--lime)}
 .lgpop{pointer-events:auto;position:absolute;left:var(--pad);right:var(--pad);bottom:100%;margin-bottom:.2rem;padding:1rem 1.3rem 1.1rem;border-radius:14px;background:rgba(8,10,22,.9);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(232,236,255,.16);box-shadow:0 18px 48px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05);display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1.1rem 2rem;font:400 .8125rem/1.3 var(--sans);color:var(--mute)}
@@ -182,7 +182,7 @@ dialog.pki::backdrop{background:rgba(3,4,8,.92);-webkit-backdrop-filter:blur(6px
 <header id="hd">
   <p class="kick">Trust Orrery</p>
   <h1>Stroehmi<b>PKI</b><button type="button" class="info" id="infoBtn" aria-haspopup="dialog" aria-controls="pkiDlg" title="The roots form the core: Root CA G3, Enterprise CA G1 and S/MIME Root CA G3 (in every trust store) share one orbit; Product Root CA E1 (no trust store) orbits apart with a dashed rim. Internal CAs orbit on the inner shell, internal sites and OT devices behind the VPN perimeter, public sites further out; ICAs hosted on DigiCert ONE and public DigiCert CAs sit on the outer dotted shell. Hover a root to light the ICAs it signed. Click for the PKI hierarchy and use cases.">i<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">PKI information</span></button></h1>
-  <p class="lede">Shape = technology &middot; colour = enrollment &middot; ring = lifetime left</p>
+  <p class="lede">Shape = technology &middot; colour = enrollment &middot; ring = lifetime</p>
 </header>
 <div id="sp" aria-hidden="true"></div>
 
@@ -477,7 +477,7 @@ function applyFilter(){
 var cv=document.getElementById("orr"),cx=cv.getContext("2d"),hdEl=document.getElementById("hd"),botEl=document.getElementById("bot");
 var US=1,W=0,H=0,HC=0,DPR=1,C={x:0,y:0},R=200,mob=false,E=0.72,XM=0,YT=0,YB=0;
 var RM=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-var PUL=-99,bub=[],T=0,TI=RM?99:0,rotK=0,KT=1,HA=1,hkey="";
+var FOC=0,PUL=-99,bub=[],T=0,TI=RM?99:0,rotK=0,KT=1,HA=1,hkey="";
 var SANS_C=(getComputedStyle(document.documentElement).getPropertyValue("--sans")||"").trim()||"sans-serif";
 var TAU=Math.PI*2,B=Math.PI/2,LS="letterSpacing" in cx;
 var SH={K:0.07,E1:0.16,C:0.32,I:0.45,O:0.58,PER:0.665,P:0.81,H:1};
@@ -535,7 +535,7 @@ function size(){
   if(mob){var lt=idx.getBoundingClientRect().top+window.scrollY;HC=Math.round(lt);XM=W;YT=hb+2;YB=lt-2;}
   else{HC=H;XM=idx.getBoundingClientRect().left;YT=6;YB=botEl.getBoundingClientRect().top+6;}
   var mx=mob?12:clamp(XM*0.1,96,150),my=mob?14:52,aw=XM/2-mx,ah,pass;
-  for(pass=0;pass<2;pass++){ah=(YB-YT)/2-my;E=clamp(ah/aw,mob?0.62:0.56,mob?0.94:0.8);R=Math.max(60,Math.min(aw,ah/E));US=mob?1:clamp(R/440,0.74,1.5);if(!mob)my=22+30*US;}
+  for(pass=0;pass<2;pass++){ah=(YB-YT)/2-my;E=clamp(ah/aw,mob?0.62:0.56,mob?0.94:0.8);R=Math.max(60,Math.min(aw,ah/E));US=mob?1:clamp(R/440,0.74,1.5);if(!mob)my=27+31*US;}
   PA=mob?3:6*US;
   C.x=Math.round(XM/2);C.y=Math.round((YT+YB)/2);
   cv.style.height=HC+"px";cv.width=Math.round(W*DPR);cv.height=Math.round(HC*DPR);cx.setTransform(DPR,0,0,DPR,0,0);
@@ -585,7 +585,7 @@ function arcText(g,o,al){
 }
 function rv(rev,i){return eo((rev*1.9-i*0.11)/0.9);}
 /* side wall of a plate: the part of the lower ellipse that the top does not cover */
-function wall(z,rev){var p=PLT[z],k=rv(rev,p.i);if(k<=0)return;var rx=p.r*R,ry=p.r*R*E,x0=C.x+offX(z),y0=C.y+offY(z),x1=C.x+(z?offX(z-1):0),y1=C.y+(z?offY(z-1):0)+p.h*US,q;
+function wall(z,rev){var p=PLT[z],k=rv(rev,p.i);if(k<=0)return;var rx=p.r*R,ry=p.r*R*E,x0=C.x+offX(z),y0=C.y+offY(z),x1=C.x+(z?offX(z-1):0),y1=C.y+(z?offY(z-1):0)+p.h*US*eo(k*1.2),q;
   q=cx.createLinearGradient(x1-rx,0,x1+rx,0);q.addColorStop(0,"rgba("+p.col+",0.02)");q.addColorStop(0.5,"rgba("+p.col+","+p.w+")");q.addColorStop(1,"rgba("+p.col+",0.02)");
   cx.save();cx.globalAlpha=k;cx.beginPath();cx.ellipse(x1,y1,rx,ry,0,0,TAU);cx.clip();
   cx.beginPath();cx.ellipse(x1,y1,rx,ry,0,0,TAU);cx.moveTo(x0+rx,y0);cx.ellipse(x0,y0,rx,ry,0,0,TAU);
@@ -686,7 +686,7 @@ function drawLabels(){
 /* the roots move, so their tags ride radially outside them */
 function coreTags(){
   var sz=(mob?7.2:8.6*US);cx.font="600 "+sz.toFixed(1)+"px "+SANS_C;cx.textAlign="center";cx.textBaseline="middle";cx.lineJoin="round";
-  CB.forEach(function(c){if(c.sh!==0)return;var al=c.al*vis(c)*c.dm*(mob?c.hv:1);if(al<0.01)return;
+  CB.forEach(function(c){if(c.sh!==0)return;var al=c.al*vis(c)*c.dm*(mob||R<330?Math.max(c.hv,!mob&&coreHold()?1:0):1);if(al<0.01)return;
     var p=posC(c),t=coreTagTxt(c),w=c.tw||(c.tw=cx.measureText(t).width),ca=Math.cos(p.a),sa=Math.sin(p.a),off=crad(c)+(mob?5:7*US),x=p.x+ca*(off+w/2),y=p.y+sa*(off+sz*0.62);
     cx.save();cx.globalAlpha=al;cx.strokeStyle="rgba(4,5,11,.8)";cx.lineWidth=3;cx.strokeText(t,x,y);
     cx.fillStyle="rgba("+rgb(FAM[c.fam].c)+","+(0.86+0.14*c.hv).toFixed(3)+")";cx.fillText(t,x,y);cx.restore();});
@@ -695,10 +695,11 @@ function coreTags(){
 /* ---------- routes: trust lines follow orbital tracks (radial, arc, radial) ---------- */
 function ptAt(pts,s){s=clamp(s,0,1)*(pts.length-1);var i=Math.min(pts.length-2,Math.floor(s)),u=s-i,a=pts[i],b=pts[i+1];return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u};}
 function route(aA,rA,aB,rB,rT){
-  var d=wrap(aB-aA),l1=Math.abs(rA-rT),l3=Math.abs(rB-rT),l2=Math.abs(d)*rT,L=l1+l2+l3||1,f1=l1/L,f3=l3/L,M=Math.max(14,Math.min(80,Math.round(L*44))),pts=[],i,t,r,a;
+  var d=wrap(aB-aA),l1=Math.abs(rA-rT),l3=Math.abs(rB-rT),l2=Math.abs(d)*rT,L=l1+l2+l3||1,f1=l1/L,f3=l3/L,M=Math.max(14,Math.min(80,Math.round(L*44))),pts=[],i,t,r,a,g1=f1-Math.min(l1*0.88,0.05)/L,g3=1-f3+Math.min(l3*0.88,0.05)/L;
+  /* the turn happens within 0.05 R of the track, so a leg that crosses another shell stays radial there */
   for(i=0;i<=M;i++){t=i/M;
     r=t<f1?rA+(rT-rA)*eo(t/f1):t>1-f3?rT+(rB-rT)*(1-eo((1-t)/f3)):rT;
-    a=aA+d*ease((t-f1*0.12)/Math.max(1e-6,1-f1*0.12-f3*0.12));
+    a=aA+d*ease((t-g1)/Math.max(1e-6,g3-g1));
     pts.push(polar(a,r));}
   return pts;}
 function bez(a,m,b){var pts=[],i,t,v;for(i=0;i<=26;i++){t=i/26;v=1-t;pts.push({x:v*v*a.x+2*v*t*m.x+t*t*b.x,y:v*v*a.y+2*v*t*m.y+t*t*b.y});}return pts;}
@@ -758,6 +759,7 @@ function drawNode(n,p){
   var sdx=(p.x-C.x)/R,sdy=(p.y-C.y)/(R*E),srx=r*1.5;
   cx.save();cx.translate(p.x+sdx*6*US,p.y+r*0.95+2*US+sdy*3*US);cx.scale(1,0.46);var shg=cx.createRadialGradient(0,0,r*0.15,0,0,srx);shg.addColorStop(0,"rgba(0,0,8,.62)");shg.addColorStop(1,"rgba(0,0,8,0)");cx.fillStyle=shg;cx.beginPath();cx.arc(0,0,srx,0,TAU);cx.fill();cx.restore();
   if(n.hv>0.05&&!RM){var pt=(T*0.7)%1;cx.strokeStyle="rgba("+col+","+((1-pt)*(1-pt)*0.6*n.hv).toFixed(3)+")";cx.lineWidth=1.2;cx.beginPath();cx.arc(p.x,p.y,r+6*US+pt*20*US,0,TAU);cx.stroke();}
+  if(n.rip>0&&!RM){var rq=1-n.rip;cx.strokeStyle="rgba("+col+","+(n.rip*n.rip*0.7).toFixed(3)+")";cx.lineWidth=1.4;cx.beginPath();cx.arc(p.x,p.y,r+4*US+eo(rq)*18*US,0,TAU);cx.stroke();}
   var gl=Math.max(n.flash*0.9,n.hv);
   if(gl>0.01&&!n.down){var g=cx.createRadialGradient(p.x,p.y,r*0.6,p.x,p.y,r*3.4);g.addColorStop(0,"rgba("+col+","+(0.4*gl).toFixed(3)+")");g.addColorStop(1,"rgba("+col+",0)");cx.globalCompositeOperation="lighter";cx.fillStyle=g;cx.beginPath();cx.arc(p.x,p.y,r*3.4,0,TAU);cx.fill();cx.globalCompositeOperation="source-over";}
   var solid=!n.down&&!n.notls,ro=r+(mob?2.4:3.2*US);
@@ -784,9 +786,10 @@ function methPill(t,col,x,y){
 function pillFree(x,y,w,skip){var i,q,h=20;
   for(i=0;i<LAB.length;i++){q=LAB[i];if(q.o.dm<0.6)continue;if(x-w/2<q.x+q.w+3&&x+w/2+3>q.x&&y-h/2<q.y+q.h+2&&y+h/2+2>q.y)return false;}
   for(i=0;i<skip.length;i++){q=skip[i];if(Math.abs(x-q.x)<(w+q.w)/2+4&&Math.abs(y-q.y)<h+2)return false;}
-  return !N.concat(CB).some(function(o){if(o.dm<0.6)return false;var p=o.fqdn?pos(o):posC(o),r=(o.fqdn?nrad(o)+6*US:crad(o)*2),dx=Math.max(x-w/2-p.x,0,p.x-x-w/2),dy=Math.max(y-h/2-p.y,0,p.y-y-h/2);return dx*dx+dy*dy<r*r;});}
+  return !N.concat(CB).some(function(o){if(o.dm<0.6)return false;var p=o.fqdn?pos(o):posC(o),r=(o.fqdn?nrad(o)+7*US:crad(o)*2+9*US),dx=Math.max(x-w/2-p.x,0,p.x-x-w/2),dy=Math.max(y-h/2-p.y,0,p.y-y-h/2);return dx*dx+dy*dy<r*r;});}
 function pillAt(pts,t,txt,done){cx.font="600 "+(10.5*Math.max(1,US*0.92)).toFixed(1)+"px "+SANS_C;var w=cx.measureText(txt).width+14,ts=[t,t-0.1,t+0.1,t-0.2,t+0.2,t-0.3,t+0.3,0.85,0.15],i,p;
   for(i=0;i<ts.length;i++){p=ptAt(pts,clamp(ts[i],0.06,0.94));if(pillFree(p.x,p.y,w,done))break;}
+  if(i===ts.length)p=ptAt(pts,0.72);
   done.push({x:p.x,y:p.y,w:w});return p;}
 function pills(L,relL){var done=[];
   var g={},o=[],per={};
@@ -806,13 +809,13 @@ function related(n,cur){return REL.some(function(r){return (r[0]===n.id&&r[1]===
 function draw(){
   var i,cur=hover,curCA=hoverCA||(cur&&cur.ca?CAS[cur.ca]:null),f=flt||(hoverCA?"c:"+hoverCA.key:null),k=RM?1:KT,act=!!(cur||f);
   var rev=RM?1:clamp(TI/2.1,0,1);
-  var bs=1.03,z;
+  var bs=1.03,z;FOC+=((act?1:0)-FOC)*Math.min(1,k*0.7);
   cx.setTransform(1,0,0,1,0,0);cx.drawImage(BG,-(bs-1)/2*cv.width-PX*PA*0.8*DPR,-(bs-1)/2*cv.height-PY*PA*0.8*DPR,cv.width*bs,cv.height*bs);
   cx.setTransform(DPR,0,0,DPR,0,0);
   if(!RM)for(i=0;i<STARS.length;i++){var s=STARS[i],tw=0.5+0.5*Math.sin(T*s.sp+s.ph);cx.fillStyle="rgba("+s.c+","+(0.55*tw).toFixed(3)+")";cx.beginPath();cx.arc((s.x-W/2)*bs+W/2-PX*PA*0.8,(s.y-HC/2)*bs+HC/2-PY*PA*0.8,s.r*(0.9+0.5*tw),0,TAU);cx.fill();}
   if(rev>=1&&!rgOK){for(z=0;z<3;z++){RGL[z].width=cv.width;RGL[z].height=cv.height;var g=RGL[z].getContext("2d");g.setTransform(DPR,0,0,DPR,0,0);var sx=PX,sy=PY;PX=PY=0;drawLayer(g,1,z);PX=sx;PY=sy;}rgOK=true;}
   for(z=0;z<3;z++){wall(z,rev);
-    if(rev>=1)cx.drawImage(RGL[z],offX(z),offY(z),W,HC);
+    if(rev>=1){cx.globalAlpha=1-0.4*FOC;cx.drawImage(RGL[z],offX(z),offY(z),W,HC);cx.globalAlpha=1;}
     else{cx.save();cx.translate(offX(z),offY(z));drawLayer(cx,rev,z);cx.restore();}}
   /* live pulse: one ripple from the core across all shells whenever fresh status arrives */
   if(PUL>=0){var pu=PUL/2.6,pr=eo(pu)*1.07,pz=zof(pr),pa=Math.pow(1-pu,1.6);
@@ -821,7 +824,7 @@ function draw(){
     N.forEach(function(n){if(Math.abs(shR(n)-pr)<0.03&&n.flash<0.5)n.flash=0.6;});CB.forEach(function(c){if(c.sh!==0&&Math.abs((c.out?SH.H:SH.C)-pr)<0.03&&c.flash<0.5)c.flash=0.7;});}
   /* hover state eases in and out */
   var hk=(cur?cur.id:"")+"|"+(curCA?curCA.key:"")+"|"+(f||"");if(hk!==hkey){hkey=hk;HA=RM?1:0.15;}HA+=(1-HA)*Math.min(1,k*1.3);
-  N.forEach(function(n){var t=f?(match(n,f)?1:0.16):cur?(n===cur||related(n,cur)?1:0.42):1;n.dm+=(t-n.dm)*k;n.hv+=((n===cur?1:0)-n.hv)*k;});
+  N.forEach(function(n){var t=f?(match(n,f)?1:0.2):cur?(n===cur||related(n,cur)?1:0.4):1;n.dm+=(t-n.dm)*k;n.hv+=((n===cur?1:0)-n.hv)*k;});
   CB.forEach(function(c){var on=c===curCA||(!!cur&&cur.ca2===c.key),t=f?(caMatch(c,f)?1:0.2):cur?(on||(curCA&&c===curCA.par)?1:0.42):1;c.dm+=(t-c.dm)*k;c.hv+=((on?1:0)-c.hv)*k;});
   /* chain rays root -> ICA in the root's colour; lit while the root, the ICA or one of its sites is active */
   CB.forEach(function(c){if(!c.par)return;var q=posC(c),rp=posC(c.par),hi=!!curCA&&(curCA===c||curCA===c.par),col=rgb(FAM[c.par.fam].c),v=c.al*Math.min(vis(c),vis(c.par));
@@ -879,7 +882,7 @@ function step(dt,wm){
   PX+=(tx-PX)*kp;PY+=(ty-PY)*kp;
   if(PUL>-50&&!wm){PUL+=dt;if(PUL>2.6)PUL=-99;}
   var k=Math.min(1,dt*1.6);
-  N.forEach(function(n){n.al+=(1-n.al)*k;n.flash=Math.max(0,n.flash-dt*1.5);});
+  N.forEach(function(n){n.al+=(1-n.al)*k;n.flash=Math.max(0,n.flash-dt*1.5);if(n.rip>0)n.rip=Math.max(0,n.rip-dt*1.25);});
   CB.forEach(function(c){c.al+=(1-c.al)*k;c.flash=Math.max(0,c.flash-dt*2);});
   N.forEach(function(n){
     if(!n.ca||n.down||!CAS[n.ca])return;
@@ -891,7 +894,7 @@ function step(dt,wm){
   for(var i=bub.length-1;i>=0;i--){var b=bub[i];
     if(!NODES[b.n.id]||!CAS[b.c.key]){bub.splice(i,1);continue;}
     if(b.ph===1){b.t+=dt;if(b.t>=0.45){b.ph=2;b.u=0;}continue;}
-    b.u+=b.v*dt;if(b.u>=1){if(b.ph===0){b.ph=1;b.t=0;b.u=1;b.c.flash=1;}else{b.n.flash=1;bub.splice(i,1);}}}
+    b.u+=b.v*dt;if(b.u>=1){if(b.ph===0){b.ph=1;b.t=0;b.u=1;b.c.flash=1;}else{b.n.flash=1;b.n.rip=1;bub.splice(i,1);}}}
 }
 
 /* ---------- interaction ---------- */
