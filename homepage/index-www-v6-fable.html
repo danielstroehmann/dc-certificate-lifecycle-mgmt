@@ -9,7 +9,7 @@
 <meta name="description" content="Stroehmi PKI - the front door of a DigiCert demo PKI. A live trust orrery of every demo site: the root CAs as a binary star at the centre, internal CAs on the inner shell, internal sites, OT devices and public sites on their own orbits, CAs hosted by DigiCert on the outer dotted shell.">
 <title>Stroehmi PKI</title>
 <!--
-  TRUST ORRERY (www v6 fable, v16 "Time machine": 3-D model under an orbit camera; zooming in reveals expiry, method, issuer and key per site; search flies to a body; minimap; switchable layers)
+  TRUST ORRERY (www v6 fable, v17 "Guided tour": 3-D model under an orbit camera; zooming in reveals expiry, method, issuer and key per site; search flies to a body; minimap; switchable layers)
   A composed, static orrery on stacked plates (internet, internal network, trust core): shells are evenly spaced, every body has a designed position.
   Shells inside out (radius in R = outer shell):
     core roots (trusted trio on one orbit, Product Root E1 on its own dotted orbit, dashed rim)
@@ -40,6 +40,28 @@ body{min-height:100vh;min-height:100svh;overflow-x:hidden}
 
 header{position:fixed;z-index:3;left:var(--pad);top:clamp(.8rem,1.5vw,1.3rem);pointer-events:none;max-width:calc(100vw - var(--rail) - 2*var(--pad))}
 .kick{font:600 .6rem/1 var(--sans);letter-spacing:.26em;text-transform:uppercase;color:var(--mute);margin-bottom:.5rem;display:flex;align-items:center;gap:.7em}
+.tourb{pointer-events:auto;flex:none;margin-left:.8rem;font:600 .58rem/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--lime);background:rgba(212,255,79,.07);border:1px solid rgba(212,255,79,.42);border-radius:99px;padding:.48rem .85rem .48rem .7rem;cursor:pointer;display:inline-flex;align-items:center;gap:.55em;transition:background .2s}
+.tourb svg{width:.6rem;height:.6rem}
+.tourb:hover,.tourb:focus-visible{background:rgba(212,255,79,.18)}
+body.touring .tourb{visibility:hidden}
+.tour{pointer-events:auto;display:none;position:relative;grid-template-columns:minmax(11rem,auto) minmax(0,1fr) auto;align-items:center;gap:.4rem 2.4rem;padding:.9rem 0 .5rem;box-sizing:border-box}
+body.touring .tour{display:grid}
+body.touring #bot>footer,body.touring .legbar,body.touring .lgpop{display:none}
+.tour .tp{position:absolute;left:0;right:0;top:0;height:1px;background:var(--hair)}
+.tour .tp i{display:block;height:2px;margin-top:-.5px;background:linear-gradient(90deg,var(--lime),#3fe0ff);transform-origin:0 50%;transform:scaleX(0)}
+.tour .tk{font:600 .58rem/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--lime);margin:0 0 .55rem}
+.tour h2{font:200 clamp(1.25rem,2vw,1.9rem)/1.05 var(--sans);color:var(--snow);margin:0;letter-spacing:-.015em;white-space:nowrap}
+.tour .tx{font:400 clamp(.8rem,1.05vw,.95rem)/1.45 var(--sans);color:var(--dim);margin:0;max-width:64ch}
+.tour .tb{display:flex;gap:.35rem;align-items:center}
+.tour .tb button{height:1.9rem;min-width:1.9rem;padding:0 .5rem;border-radius:99px;border:1px solid var(--hair);background:rgba(8,10,22,.5);color:var(--dim);font:500 .8rem/1 var(--sans);cursor:pointer;display:grid;place-items:center}
+.tour .tb button:hover,.tour .tb button:focus-visible{color:var(--snow);border-color:rgba(232,236,255,.4)}
+.tour .tb button:disabled{opacity:.3;cursor:default}
+.tour .tb .nx{color:#0a0c14;background:var(--lime);border-color:var(--lime);font-weight:600;padding:0 .9rem}
+.tour .tb .nx:hover,.tour .tb .nx:focus-visible{color:#0a0c14;filter:brightness(1.1)}
+.tour .tb .xx{font-size:.68rem;letter-spacing:.08em;padding:0 .8rem;margin-left:.5rem}
+.tour .tb svg{width:.62rem;height:.62rem}
+@media(max-width:800px){.tourb{display:none}}
+@media(max-width:1180px){.tour{grid-template-columns:minmax(0,1fr) auto}.tour .th{grid-column:1/-1}.tour h2{font-size:1.2rem}}
 .kick button{pointer-events:auto;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--mute);background:none;border:0;padding:.45rem 0;margin:-.45rem 0;cursor:pointer;opacity:.5;transition:opacity .25s,color .25s}
 .kick button:hover,.kick button:focus-visible{opacity:1}
 .kick button[aria-selected=true]{opacity:1;color:var(--snow)}
@@ -241,7 +263,7 @@ dialog.pki::backdrop{background:rgba(3,4,8,.92);-webkit-backdrop-filter:blur(6px
 
 <header id="hd">
   <p class="kick" id="lens" role="tablist" aria-label="Lens"><button type="button" role="tab" data-l="orbit" aria-selected="true" title="Shell model: where every certificate lives (V switches the lens)">Trust orrery</button><button type="button" role="tab" data-l="flow" aria-selected="false" tabindex="-1" title="The same bodies as a flow: root &rarr; issuing CA &rarr; site (V switches the lens)">Trust flow</button><button type="button" role="tab" data-l="life" aria-selected="false" tabindex="-1" title="Every site at its expiry on a time axis: what runs out first (V switches the lens)">Lifetimes</button></p>
-  <h1>Stroehmi<b>PKI</b><button type="button" class="info" id="infoBtn" aria-haspopup="dialog" aria-controls="pkiDlg" title="The roots form the core: Root CA G3, Enterprise CA G1 and S/MIME Root CA G3 (in every trust store) share one orbit; Product Root CA E1 (no trust store) orbits apart with a dashed rim. Internal CAs orbit on the inner shell, internal sites and OT devices behind the VPN perimeter, public sites further out; ICAs hosted on DigiCert ONE and public DigiCert CAs sit on the outer dotted shell. Hover a root to light the ICAs it signed. Click for the PKI hierarchy and use cases.">i<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">PKI information</span></button></h1>
+  <h1>Stroehmi<b>PKI</b><button type="button" class="info" id="infoBtn" aria-haspopup="dialog" aria-controls="pkiDlg" title="The roots form the core: Root CA G3, Enterprise CA G1 and S/MIME Root CA G3 (in every trust store) share one orbit; Product Root CA E1 (no trust store) orbits apart with a dashed rim. Internal CAs orbit on the inner shell, internal sites and OT devices behind the VPN perimeter, public sites further out; ICAs hosted on DigiCert ONE and public DigiCert CAs sit on the outer dotted shell. Hover a root to light the ICAs it signed. Click for the PKI hierarchy and use cases.">i<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">PKI information</span></button><button type="button" class="tourb" id="tourGo" title="Guided tour: ten scenes, about two minutes (G)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8L10.4 6z" fill="currentColor"/></svg>Tour</button></h1>
   <p class="lede">Shape = technology &middot; colour = enrollment &middot; ring = lifetime</p>
   <p class="hint" id="hint" aria-hidden="true">scroll = zoom &middot; drag = turn &middot; click = focus</p>
 </header>
@@ -261,6 +283,12 @@ dialog.pki::backdrop{background:rgba(3,4,8,.92);-webkit-backdrop-filter:blur(6px
   </footer>
   <div class="legbar"><dl class="legend" id="leg" aria-label="Enrollment colours"></dl><div class="cam" role="group" aria-label="View"><button type="button" id="zo" title="Zoom out (-)" aria-label="Zoom out">&minus;</button><output id="zv" aria-label="Zoom">100%</output><button type="button" id="zi" title="Zoom in (+)" aria-label="Zoom in">+</button><button type="button" id="zh" title="Reset view (0 or Esc)" aria-label="Reset view" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="8" rx="6.4" ry="3.6" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/></svg></button></div><button type="button" class="lgt" id="lgt" aria-expanded="false" aria-controls="lgp">Legend<span aria-hidden="true"> &#9652;</span></button></div>
   <div class="lgpop" id="lgp" role="group" aria-label="Legend" hidden></div>
+  <div class="tour" id="tour" role="region" aria-label="Guided tour" aria-live="polite">
+    <div class="tp" aria-hidden="true"><i id="tourBar"></i></div>
+    <div class="th"><p class="tk" id="tourN"></p><h2 id="tourH"></h2></div>
+    <p class="tx" id="tourP"></p>
+    <div class="tb"><button type="button" id="tourB" aria-label="Previous scene" title="Previous (&larr;)">&larr;</button><button type="button" id="tourA" aria-label="Pause" title="Pause / play (Space)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.6 1.8h2.4v8.4H2.6zM7 1.8h2.4v8.4H7z" fill="currentColor"/></svg></button><button type="button" class="nx" id="tourF" title="Next (&rarr;)">Next &rarr;</button><button type="button" class="xx" id="tourX" title="End the tour (Esc)">END</button></div>
+  </div>
 </div>
 
 <div id="card" role="status" aria-live="polite"></div>
@@ -517,7 +545,7 @@ function renderLegend(){
   o+='</dd></div><div class="lgrp"><dt>CA</dt><dd>';
   o+=lgItem("c","",'<span style="color:'+FAM.g3.c+';display:inline-flex">'+sealSVG("g3")+'</span><em>Root G3</em>',"","Stroehmi Root CA G3 (core; internal G3 CAs chain to it)");
   CL.forEach(function(c){o+=lgItem("c","c:"+c.key,'<span style="color:'+FAM[c.fam].c+';display:inline-flex">'+sealSVG(c.fam)+'</span><em>'+esc(c.out?(c.fam==="le"?"Let\u2019s Encrypt "+c.cn:FAM[c.fam].l):caTag(c))+'</em><span class="cn">'+c.sites.length+'</span>',"",c.cn+(c.org?" \u2014 "+c.org:"")+" ("+SHN[c.sh]+")");});
-  o+='</dd></div><div class="lgrp"><dt>Signal</dt><dd>'+lgItem("s","s:pq",PQSVG+"ML-KEM hybrid","color:"+PQC)+lgItem("s","s:w",ringSVG(AMB)+"&lt; 25 % life &amp; &lt; 7 d","color:"+AMB)+lgItem("s","s:x",ringSVG(RED)+"expired / offline","color:"+RED)+'<span class="sc" title="The ring around a site shows how much of the certificate lifetime is left"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="1.8"/><path d="M8 2.4A5.6 5.6 0 1 1 2.4 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>ring = lifetime left</span></dd></div><div class="lgrp"><dt>Renew</dt><dd><span class="sc" title="A carrier flies from the site along the orbital track to its issuing CA, picks up the glowing certificate and brings it back; cadence is proportional to the certificate lifetime">1 trip = 1 renewal \u00b7 5 days \u2259 1 s</span></dd></div><div class="lgrp"><dt>Controls</dt><dd><span class="sc">scroll = zoom at the pointer</span><span class="sc">drag = turn \u00b7 tilt (pan when zoomed, Shift swaps)</span><span class="sc">click = fly to + pin \u00b7 again = open</span><span class="sc">Esc \u00b7 0 = composed view</span><span class="sc">+ \u2212 zoom \u00b7 arrows turn</span><span class="sc">L labels \u00b7 W trust web \u00b7 R renewals \u00b7 1\u20135 shells</span><span class="sc">/ search \u00b7 Enter flies to the match</span><span class="sc">V lens: orrery \u00b7 flow \u00b7 lifetimes</span><span class="sc">Space = play 30 days \u00b7 T = back to now</span><span class="sc">zoom in: labels gain expiry, method, issuer, key</span></dd></div>';
+  o+='</dd></div><div class="lgrp"><dt>Signal</dt><dd>'+lgItem("s","s:pq",PQSVG+"ML-KEM hybrid","color:"+PQC)+lgItem("s","s:w",ringSVG(AMB)+"&lt; 25 % life &amp; &lt; 7 d","color:"+AMB)+lgItem("s","s:x",ringSVG(RED)+"expired / offline","color:"+RED)+'<span class="sc" title="The ring around a site shows how much of the certificate lifetime is left"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="1.8"/><path d="M8 2.4A5.6 5.6 0 1 1 2.4 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>ring = lifetime left</span></dd></div><div class="lgrp"><dt>Renew</dt><dd><span class="sc" title="A carrier flies from the site along the orbital track to its issuing CA, picks up the glowing certificate and brings it back; cadence is proportional to the certificate lifetime">1 trip = 1 renewal \u00b7 5 days \u2259 1 s</span></dd></div><div class="lgrp"><dt>Controls</dt><dd><span class="sc">scroll = zoom at the pointer</span><span class="sc">drag = turn \u00b7 tilt (pan when zoomed, Shift swaps)</span><span class="sc">click = fly to + pin \u00b7 again = open</span><span class="sc">Esc \u00b7 0 = composed view</span><span class="sc">+ \u2212 zoom \u00b7 arrows turn</span><span class="sc">L labels \u00b7 W trust web \u00b7 R renewals \u00b7 1\u20135 shells</span><span class="sc">/ search \u00b7 Enter flies to the match</span><span class="sc">V lens: orrery \u00b7 flow \u00b7 lifetimes</span><span class="sc">Space = play 30 days \u00b7 T = back to now</span><span class="sc">G = guided tour (\u2190 \u2192 scenes, Esc ends)</span><span class="sc">zoom in: labels gain expiry, method, issuer, key</span></dd></div>';
   lgp.innerHTML='<p class="lpk"><b>PKI</b>Stroehmi Enterprise CA G1 \u00b7 Root CA G3 \u00b7 S/MIME Root CA G3 \u00b7 Product Root CA E1</p>'+o;chips();
   Array.prototype.forEach.call(document.querySelectorAll("#bot .lg"),function(e){
     e.addEventListener("mouseenter",function(){setFlt(e.getAttribute("data-f"));});
@@ -659,6 +687,42 @@ function tmHud(){TMA+=((TM>0?1:0)-TMA)*KD;if(TMA<0.02||mob)return;
   if(LS)cx.letterSpacing="0px";cx.font="200 "+(34*US).toFixed(1)+"px "+SANS_C;cx.fillStyle="rgba(238,240,255,.96)";var t="+"+d+" d "+(h<10?"0":"")+h+" h";cx.fillText(t,x,y+36*US);
   cx.font="500 "+(11*US).toFixed(1)+"px "+SANS_C;cx.fillStyle="rgba(232,236,255,.7)";cx.fillText(TMN+" automatic renewal"+(TMN===1?"":"s")+" \u00b7 0 by hand"+(TMX?" \u00b7 "+TMX+" expired":""),x,y+54*US);
   cx.restore();}
+/* ---------- guided tour (v17): ten scenes that play lenses, camera and clock ---------- */
+var TOUR=null,HDR=null;
+function tourSteps(){
+  var g3=CB.filter(function(c){return c.par===CORE3;}),inn=g3.filter(function(c){return !c.out;}).length,cas=CB.filter(function(c){return c.sh!==0;}).length,roots=CB.filter(function(c){return c.sh===0;}).length,
+    ms=[],pq=N.filter(function(n){return n.pq&&!n.down;}).length,mn=1e9,mx=0,dev=NODES["sps-02"]||N[0];
+  N.forEach(function(n){if(tmAuto(n)&&ms.indexOf(n.meth)<0)ms.push(n.meth);if(n.meth2&&ms.indexOf(n.meth2)<0)ms.push(n.meth2);if(n.hl0!=null&&!n.down){mn=Math.min(mn,n.hl0);mx=Math.max(mx,n.life);}});
+  var words=["no","one","two","three","four","five","six","seven","eight","nine","ten"],mw=words[ms.length]||ms.length;
+  return [
+   {h:"Three roots, one core",p:"Root CA G3, Enterprise CA G1 and S/MIME Root G3 circle each other: they sit in every trust store. Product Root E1 keeps its distance \u2014 no trust store knows it.",d:10,lens:"orbit",go:function(){CT.zm=2.15;CT.el=Math.min(1.25,EL0+0.2);CT.tx=CT.ty=0;camKick();}},
+   {h:"Roots sign issuing CAs",p:"Root G3 signs "+(words[g3.length]||g3.length)+" issuing CAs: "+(words[inn]||inn)+" on-premises on the inner shell, "+(words[g3.length-inn]||g3.length-inn)+" hosted on DigiCert ONE on the outer one.",d:10,lens:"orbit",go:function(){setPin(CORE3);}},
+   {h:"Shells show exposure",p:"Inside the dashed perimeter live the internal sites and the OT devices, reachable only through the VPN. Outside: the public sites. Every certificate sits on the shell of the network it serves.",d:10,lens:"orbit",go:function(){CT.az+=0.55;camKick();PUL=0;}},
+   {h:"One device, one chain",p:dev.short+(dev.id==="sps-02"?" enrolls by SCEP at the OT Issuing CA, carries a second user certificate by CMP and speaks OPC UA to sps-01.":" and its chain up to the root.")+" Click any body to fly to its chain.",d:11,lens:"orbit",go:function(){setPin(dev);}},
+   {h:"Who signs what",p:"The same bodies in a new order: "+roots+" roots, "+cas+" issuing CAs and "+N.length+" sites as one flow. Within a root, no line crosses another.",d:10,lens:"flow"},
+   {h:mw.charAt(0).toUpperCase()+mw.slice(1)+" ways to enroll",p:"TLM agent, ACME, sensor, API, SCEP, CMP, own CA \u2014 every colour is an automation path, not a person with a spreadsheet.",d:11,lens:"flow",go:function(){var k=0;setFlt("m:"+ms[0]);TOUR.iv=setInterval(function(){k++;setFlt(k%(ms.length+1)===ms.length?null:"m:"+ms[k%(ms.length+1)]);},1300);}},
+   {h:"Short lives",p:"Every site at its expiry. The shortest certificate has "+fmtH(mn,1)+" left, the longest lifetime is "+fmtH(mx)+". What runs out first stands on top.",d:10,lens:"life"},
+   {h:"30 days, 0 by hand",p:"Let time run. Every certificate renews itself at two thirds of its lifetime: more than a hundred renewals in a month, none of them by hand. Simulated from the live lifetimes.",d:18,lens:"life",go:function(){TMV=46;tmPlay(true);}},
+   {h:"Ready for post-quantum",p:pq+" sites already negotiate an ML-KEM hybrid key exchange, and ML-DSA test CAs wait under Root G3 and Product Root E1.",d:10,lens:"orbit",go:function(){setFlt("s:pq");}},
+   {h:"Your turn",p:"Scroll to zoom, drag to turn. V changes the lens, / searches, Space runs the clock, 1\u20135 hide shells. Click a body to fly to its chain.",d:8,lens:"orbit"}];}
+function tourShow(i){if(!TOUR)return;var S=TOUR.S;i=clamp(i,0,S.length-1);clearInterval(TOUR.iv);TOUR.iv=null;TOUR.i=i;TOUR.t=0;var s=S[i];
+  TMV=34;tmSet(0);hover=null;if(hoverCA){hoverCA=null;}setFlt(null);setPin(null);
+  if(LENS!==s.lens)setLens(s.lens);else camHome();
+  if(s.go)s.go();
+  document.getElementById("tourN").textContent="Tour \u00b7 "+(i+1)+" / "+S.length;document.getElementById("tourH").textContent=s.h;document.getElementById("tourP").textContent=s.p;
+  document.getElementById("tourB").disabled=!i;var f=document.getElementById("tourF");f.textContent=i===S.length-1?"Explore":"Next \u2192";
+  tourAuto(TOUR.auto&&!RM);if(RM)redraw();}
+function tourAuto(on){if(!TOUR)return;TOUR.auto=on;var a=document.getElementById("tourA");a.setAttribute("aria-label",on?"Pause":"Play");a.querySelector("path").setAttribute("d",on?"M2.6 1.8h2.4v8.4H2.6zM7 1.8h2.4v8.4H7z":"M3 1.6v8.8L10.4 6z");if(!on)document.getElementById("tourBar").style.transform="scaleX("+(TOUR.t/TOUR.S[TOUR.i].d).toFixed(3)+")";}
+function tourStart(){if(mob||TOUR)return;var el=document.getElementById("tour");el.style.minHeight=(botEl.offsetHeight-parseFloat(getComputedStyle(botEl).paddingTop)-parseFloat(getComputedStyle(botEl).paddingBottom))+"px";
+  if(!lgp.hidden){lgp.hidden=true;lgt.setAttribute("aria-expanded","false");}
+  document.body.classList.add("touring");TOUR={S:tourSteps(),i:0,t:0,auto:!RM,iv:null};tourShow(0);document.getElementById("tourF").focus();}
+function tourEnd(){if(!TOUR)return;clearInterval(TOUR.iv);TOUR=null;document.body.classList.remove("touring");TMV=34;tmSet(0);setFlt(null);setPin(null);if(LENS!=="orbit")setLens("orbit");else camHome();document.getElementById("tourGo").focus();if(RM)redraw();}
+function tourNext(d){if(!TOUR)return;var i=TOUR.i+d;if(i>=TOUR.S.length){tourEnd();return;}tourShow(i);}
+document.getElementById("tourGo").addEventListener("click",tourStart);
+document.getElementById("tourF").addEventListener("click",function(){tourNext(1);});
+document.getElementById("tourB").addEventListener("click",function(){tourNext(-1);});
+document.getElementById("tourA").addEventListener("click",function(){tourAuto(!TOUR.auto);});
+document.getElementById("tourX").addEventListener("click",tourEnd);
 /* ---------- lenses (v14): the same bodies in another order ---------- */
 var LENS="orbit",LM=0,LMT=0,LFL=false,LRA=1,LBF=1,LCOL=[],LNAMES={orbit:"Trust orrery",flow:"Trust flow",life:"Lifetimes"},ELT=1.52,LAX=null;
 function elHome(){return LENS==="orbit"?EL0:ELT;}
@@ -836,7 +900,7 @@ function size(){
   if(LENS!=="orbit"&&mob){LENS="orbit";LM=LMT=0;lensBodies(1);lensTabs();}
   cv.style.height=HC+"px";cv.width=Math.round(W*DPR);cv.height=Math.round(HC*DPR);cx.setTransform(DPR,0,0,DPR,0,0);
   N.forEach(function(n){n.rt=n.rt2=null;});N.concat(CB).forEach(function(o){o.LL=null;o.tw=0;});
-  setCam(CAM,1);CORE=prj(0,0,ZP[2]);names();nameStep(1);lensLayout();if(LENS!=="orbit")lensBodies(1);LAB=[];solveLabels();paintBG();hud();
+  HDR=hdEl.getBoundingClientRect();setCam(CAM,1);CORE=prj(0,0,ZP[2]);names();nameStep(1);lensLayout();if(LENS!=="orbit")lensBodies(1);LAB=[];solveLabels();paintBG();hud();
 }
 
 /* ---------- static layers ---------- */
@@ -1228,7 +1292,10 @@ function draw(){
     else drawNode(o.n,o.p);});
   drawLabels();coreTags();
   if(mob){if(cur)mobTag(cur.short,pos(cur),nrad(cur)+8,"238,240,255");if(curCA&&curCA.sh!==0)mobTag(caName(curCA),posC(curCA),crad(curCA)*2+6,rgb(FAM[curCA.fam].c));}
-  pills(hiL,relL);HA=HA0;tmHud();
+  pills(hiL,relL);HA=HA0;
+  var hz=mob?0:clamp((CAM.zm-1.05)/0.3,0,1);if(hz>0.01&&HDR){cx.save();cx.translate(HDR.left+HDR.width*0.36,HDR.top+HDR.height*0.42);cx.scale(1,HDR.height*1.25/(HDR.width*0.9));var hg2=cx.createRadialGradient(0,0,0,0,0,HDR.width*0.98);
+    hg2.addColorStop(0,"rgba(4,5,11,"+(0.9*hz).toFixed(3)+")");hg2.addColorStop(0.55,"rgba(4,5,11,"+(0.74*hz).toFixed(3)+")");hg2.addColorStop(1,"rgba(4,5,11,0)");cx.fillStyle=hg2;cx.beginPath();cx.arc(0,0,HDR.width,0,TAU);cx.fill();cx.restore();}
+  tmHud();
   minimap(cur,curCA);
 }
 /* minimap: top view of the model with the visible part of the plane; click or drag in it to move the camera */
@@ -1262,6 +1329,8 @@ function step(dt,wm){
   T+=dt;if(!wm){TI+=dt;camStep(dt);}if(!coreHold())rotK+=dt*0.09;KT=Math.min(1,dt*10);
   var onSt=!mob&&!DRG&&MX>0&&MX<XM&&MY>0&&MY<HC,tx=RM?0:onSt?clamp((MX-C.x)/(XM/2),-1,1):0.5*Math.sin(T*0.21),ty=RM?0:onSt?clamp((MY-C.y)/(HC/2),-1,1):0.5*Math.cos(T*0.16),kp=Math.min(1,dt*3.2);
   PX+=(tx-PX)*kp;PY+=(ty-PY)*kp;
+  if(TOUR&&TOUR.auto&&!wm){var ts=TOUR.S[TOUR.i];TOUR.t+=dt;document.getElementById("tourBar").style.transform="scaleX("+Math.min(1,TOUR.t/ts.d).toFixed(3)+")";
+    if(TOUR.t>=ts.d){if(TOUR.i<TOUR.S.length-1)tourShow(TOUR.i+1);else tourAuto(false);}}
   if(TMP&&!wm){TM=Math.min(720,TM+dt*TMV);if(TM>=720)tmPlay(false);tmApply();}
   if(LM!==LMT||LM>0){LM=RM?LMT:clamp(LM+(LMT?1:-1)*dt/1.35,0,1);lensBodies(Math.min(1,dt*4.5));}
   if(PUL>-50&&!wm){PUL+=dt;if(PUL>2.6)PUL=-99;}
@@ -1320,6 +1389,9 @@ cv.addEventListener("click",function(e){if(mob||justDragged||mmIn(e.clientX,e.cl
 cv.addEventListener("dblclick",function(e){if(mob||hover||hoverCA||mmIn(e.clientX,e.clientY))return;if(CT.zm>3.4)camHome();else zoomAt(e.clientX,e.clientY,1.9);});
 document.addEventListener("keydown",function(e){if(mob||e.metaKey||e.ctrlKey||e.altKey)return;var tg=e.target,dl=document.getElementById("pkiDlg");if((dl&&dl.open)||(tg&&/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)))return;
   var k=e.key,free=tg===document.body||tg===cv||tg===document.documentElement;
+  if(TOUR){if(k==="ArrowRight"||k==="PageDown"){tourNext(1);e.preventDefault();return;}if(k==="ArrowLeft"||k==="PageUp"){tourNext(-1);e.preventDefault();return;}
+    if(k==="Escape"){tourEnd();e.preventDefault();return;}if(k===" "&&(free||(tg.closest&&tg.closest("#tour")&&tg.id!=="tourF"&&tg.id!=="tourB"&&tg.id!=="tourX"))){tourAuto(!TOUR.auto);e.preventDefault();return;}}
+  else if(k==="g"||k==="G"){tourStart();e.preventDefault();return;}
   if(k==="+"||k==="=")zoomAt(C.x,C.y,1.4);else if(k==="-"||k==="_")zoomAt(C.x,C.y,1/1.4);
   else if(k==="0"||k==="Home"){setPin(null);camHome();}
   else if(k==="Escape"){if(!lgp.hidden)return;if(pin)setPin(null);else camHome();}
@@ -1445,7 +1517,7 @@ var tq=/[?&]t=([\d.]+)/.exec(location.search),warm=tq?parseFloat(tq[1]):8;
 for(var w=0;w<warm*30;w++)step(1/30,1);
 if(tq){TI=99;CAM=camCopy(CT);}
 redraw();start();load();
-window.__www={metrics:metrics,tm:function(h,play){if(h!=null)tmSet(h);if(play!=null)tmPlay(!!play);return [Math.round(TM),TMN,TMX,TMP];},lens:function(l){if(l)setLens(l);return [LENS,+LM.toFixed(2)];},search:function(q){qEl.value=q;qApply();return qHits().length;},lod:function(){return LOD;},pinned:function(){return pin&&(pin.id||pin.key);},mm:function(){return [MM.x,MM.y,MM.r,MM.a];},toggle:toggle,state:function(){return {hide:HIDE,off:HIDM,view:VIEW,SH:SH,hash:location.hash};},cover:coverQA,at:function(id){var n=NODES[id]||CB.filter(function(c){return c.key===id;})[0],p=n?pos(n):null;return p?[p.x,p.y]:null;},cam:function(c){if(c){for(var k in c)CT[k]=c[k];camClamp();camKick();}return [camCopy(CAM),camCopy(CT)];},pin:function(id){setPin(id?(NODES[id]||CB.filter(function(c){return c.key===id;})[0]):null);return pin&&(pin.id||pin.key);},home:function(){setPin(null);camHome();},hover:function(id){hover=id?NODES[id]:null;hoverCA=null;hsrc="cv";applyFilter();if(RM)redraw();},hoverCA:function(k){hoverCA=k?(k==="\u0000core3"?CORE3:CB.filter(function(c){return c.key===k;})[0]):null;hover=null;applyFilter();if(RM)redraw();},filter:function(f){setFlt(f);},info:function(){return {nodes:N.length,cas:CL.map(function(c){return c.cn+"|"+c.fam+"|"+["core","int","one","pub"][c.sh]+"|"+c.sites.length;}),bubbles:bub.length,status:document.getElementById("st").textContent,
+window.__www={metrics:metrics,tour:function(i){if(i==="end")tourEnd();else if(i!=null){if(!TOUR)tourStart();tourAuto(false);tourShow(i);}return TOUR?[TOUR.i,TOUR.auto,document.getElementById("tourH").textContent]:null;},tm:function(h,play){if(h!=null)tmSet(h);if(play!=null)tmPlay(!!play);return [Math.round(TM),TMN,TMX,TMP];},lens:function(l){if(l)setLens(l);return [LENS,+LM.toFixed(2)];},search:function(q){qEl.value=q;qApply();return qHits().length;},lod:function(){return LOD;},pinned:function(){return pin&&(pin.id||pin.key);},mm:function(){return [MM.x,MM.y,MM.r,MM.a];},toggle:toggle,state:function(){return {hide:HIDE,off:HIDM,view:VIEW,SH:SH,hash:location.hash};},cover:coverQA,at:function(id){var n=NODES[id]||CB.filter(function(c){return c.key===id;})[0],p=n?pos(n):null;return p?[p.x,p.y]:null;},cam:function(c){if(c){for(var k in c)CT[k]=c[k];camClamp();camKick();}return [camCopy(CAM),camCopy(CT)];},pin:function(id){setPin(id?(NODES[id]||CB.filter(function(c){return c.key===id;})[0]):null);return pin&&(pin.id||pin.key);},home:function(){setPin(null);camHome();},hover:function(id){hover=id?NODES[id]:null;hoverCA=null;hsrc="cv";applyFilter();if(RM)redraw();},hoverCA:function(k){hoverCA=k?(k==="\u0000core3"?CORE3:CB.filter(function(c){return c.key===k;})[0]):null;hover=null;applyFilter();if(RM)redraw();},filter:function(f){setFlt(f);},info:function(){return {nodes:N.length,cas:CL.map(function(c){return c.cn+"|"+c.fam+"|"+["core","int","one","pub"][c.sh]+"|"+c.sites.length;}),bubbles:bub.length,status:document.getElementById("st").textContent,
   urg:N.filter(function(n){return n.urg||n.down;}).map(function(n){return n.id+":"+(n.down?"down":n.urg);}),
   overflowX:document.documentElement.scrollWidth>window.innerWidth,scrollY:document.documentElement.scrollHeight>window.innerHeight};}};
 })();
