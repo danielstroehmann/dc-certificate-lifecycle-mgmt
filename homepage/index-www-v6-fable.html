@@ -746,7 +746,7 @@ var TOUR=null,HDR=null,NOTOUR=/(^|&)tour=off(&|$)/.test(location.hash.slice(1)),
 /* the caption changes the height of the deck: the stage follows with an eased offset instead of a jump */
 function botSync(){var b=botEl.getBoundingClientRect().top;if(BT0!=null&&b!==BT0){YBO=RM||mob?0:YBO+BT0-b;size();}}
 function tourSteps(){
-  var g3=CB.filter(function(c){return c.par===CORE3;}),inn=g3.filter(function(c){return !c.out;}).length,cas=CB.filter(function(c){return c.sh!==0;}).length,roots=CB.filter(function(c){return c.sh===0;}).length,
+  var g3=CB.filter(function(c){return c.par===CORE3;}),inn=g3.filter(function(c){return !c.out;}).length,cas=CB.filter(function(c){return c.sh!==0&&(c.sites.length||N.some(function(n){return n.ca2===c.key;}));}).length,roots=CB.filter(function(c){return c.sh===0;}).length,
     ms=[],pq=N.filter(function(n){return n.pq&&!n.down;}).length,mn=1e9,mx=0,dev=NODES["sps-02"]||N[0];
   N.forEach(function(n){if(tmAuto(n)&&ms.indexOf(n.meth)<0)ms.push(n.meth);if(n.meth2&&ms.indexOf(n.meth2)<0)ms.push(n.meth2);if(n.hl0!=null&&!n.down){mn=Math.min(mn,n.hl0);mx=Math.max(mx,n.life);}});
   var words=["no","one","two","three","four","five","six","seven","eight","nine","ten"],mw=words[ms.length]||ms.length,nPu=0,nPr=0,mP={},mR={},sh=[],ml=ms.map(function(m){return GLAB[m]||m;}).join(", ");
@@ -756,14 +756,12 @@ function tourSteps(){
   return [
    {h:"Three roots, one core",p:"Root CA G3, Enterprise CA G1 and S/MIME Root G3 circle each other: they sit in every trust store. Product Root E1 keeps its distance \u2014 no trust store knows it.",d:10,lens:"orbit",go:function(){CT.zm=2.15;CT.el=Math.min(1.25,EL0+0.2);CT.tx=CT.ty=0;camKick();}},
    {h:"Roots sign issuing CAs",p:"Root G3 signs "+(words[g3.length]||g3.length)+" issuing CAs: "+(words[inn]||inn)+" on-premises on the inner shell, "+(words[g3.length-inn]||g3.length-inn)+" hosted on DigiCert ONE on the outer one.",d:10,lens:"orbit",go:function(){setPin(CORE3);}},
-   {h:"Shells show exposure",p:"Inside the dashed perimeter live the internal sites and the OT devices, reachable only through the VPN. Outside: the public sites. Every certificate sits on the shell of the network it serves.",d:10,lens:"orbit",go:function(){CT.az+=0.55;camKick();PUL=0;}},
-   {h:"One device, one chain",p:dev.short+(dev.id==="sps-02"?" enrolls by SCEP at the OT Issuing CA, carries a second user certificate by CMP and speaks OPC UA to sps-01.":" and its chain up to the root.")+" Click any body to fly to its chain.",d:11,lens:"orbit",go:function(){setPin(dev);}},
    {h:"Who signs what",p:"The same bodies in a new order: "+roots+" roots, "+cas+" issuing CAs and "+N.length+" sites as one flow. Within a root, no line crosses another.",d:10,lens:"flow"},
-   {h:mw.charAt(0).toUpperCase()+mw.slice(1)+" ways to enroll",p:"Every certificate passes a gate: "+ml+". Requests run to the issuing CA, certificates come back \u2014 "+mw+" automation paths, not one person with a spreadsheet.",d:14,lens:"enroll",go:function(){var k=0;setFlt("m:"+ms[0]);TOUR.iv=setInterval(function(){k++;setFlt(k%(ms.length+1)===ms.length?null:"m:"+ms[k%(ms.length+1)]);},1500);}},
-   {h:"Public or private?",p:nPu+" sites carry certificates from a public CA that every browser trusts, "+nPr+" from the private Stroehmi PKI."+(sh.length?" "+sh.join(", ").replace(/, ([^,]*)$/," and $1")+" work"+(sh.length===1?"s":"")+" on both sides: the automation does not care who signs.":""),d:13,lens:"enroll",go:function(){var k=0;setFlt("p:pub");TOUR.iv=setInterval(function(){k++;setFlt(k%3===0?"p:pub":k%3===1?"p:prv":null);},3600);}},
+   (function(){var Q=ms.map(function(m){return ["m:"+m,1.5];}).concat([[null,1.5],["p:pub",3.6],["p:prv",3.6],[null,3]]),d=0;Q.forEach(function(q){d+=q[1];});
+    return {h:mw.charAt(0).toUpperCase()+mw.slice(1)+" ways to enroll \u2014 public or private",p:"Every certificate passes a gate: "+ml+". "+nPu+" sites get theirs from a public CA, "+nPr+" from the private Stroehmi PKI"+(sh.length?" \u2014 "+sh.join(", ").replace(/, ([^,]*)$/," and $1")+" work"+(sh.length===1?"s":"")+" on both sides: the automation does not care who signs.":"."),d:Math.round(d),lens:"enroll",
+     go:function(){var k=0,t=0;setFlt(Q[0][0]);TOUR.iv=setInterval(function(){t+=0.25;if(k<Q.length-1&&t>=Q[k][1]){k++;t=0;setFlt(Q[k][0]);}},250);}};})(),
    (ja&&jb?{h:"Follow two certificates",p:ja.short+" asks a public CA by "+(GLAB[ja.meth]||ja.meth)+", "+jb.short+" the private "+caTag(CAS[jb.ca])+" CA by "+(GLAB[jb.meth]||jb.meth)+". Four steps on both sides: request, gate, signature, installation. Before the certificate expires, it all starts again by itself.",d:15,lens:"enroll",go:function(){setFlt("j:"+ja.id+","+jb.id);}}:null),
-   {h:"Short lives",p:"Every site at its expiry. The shortest certificate has "+fmtH(mn,1)+" left, the longest lifetime is "+fmtH(mx)+". What runs out first stands on top.",d:10,lens:"life"},
-   {h:"30 days, 0 by hand",p:"Let time run. Every certificate renews itself at two thirds of its lifetime: more than a hundred renewals in a month, none of them by hand. Simulated from the live lifetimes.",d:18,lens:"life",go:function(){TMV=46;tmPlay(true);}},
+   {h:"Short lives, 0 by hand",p:"Every site at its expiry: the shortest certificate has "+fmtH(mn,1)+" left, the longest lifetime is "+fmtH(mx)+". Then time runs: every certificate renews itself at two thirds of its lifetime \u2014 more than a hundred renewals in 30 days, none of them by hand.",d:22,lens:"life",go:function(){TOUR.iv=setTimeout(function(){TMV=46;tmPlay(true);},4000);}},
    {h:"Ready for post-quantum",p:pq+" sites already negotiate an ML-KEM hybrid key exchange, and ML-DSA test CAs wait under Root G3 and Product Root E1.",d:10,lens:"orbit",go:function(){setFlt("s:pq");}},
    {h:"Your turn",p:"Scroll to zoom, drag to turn. V changes the lens, / searches, Space runs the clock, 1\u20135 hide shells. Click a body to fly to its chain.",d:8,lens:"orbit"}].filter(Boolean);}
 function tourShow(i){if(!TOUR)return;var S=TOUR.S;i=clamp(i,0,S.length-1);clearInterval(TOUR.iv);TOUR.iv=null;TOUR.i=i;TOUR.t=0;var s=S[i],el=document.getElementById("tour");
@@ -829,11 +827,14 @@ function lensLayout(){
     function so(n){var c=n.ca&&CAS[n.ca];return !c?9999:c.sh===0?rk(c)*100+99:c.lo;}
     sites.sort(function(a,b){return so(a)-so(b)||(a.pub?0:a.ot?2:1)-(b.pub?0:b.ot?2:1)||(a.meth<b.meth?-1:a.meth>b.meth?1:0)||(a.short<b.short?-1:1);});
     sites.forEach(function(n,j){n.tv=(j+0.5)/Math.max(1,nS);n.lsd=1;});
-    cas.forEach(function(c){var s=c.sites.filter(function(n){return !hid(n);}),t=0;s.forEach(function(n){t+=n.tv;});c.tv=s.length?t/s.length:null;});
-    spread(cas,0.07,0.035,0.955);
+    /* v22b: issuing CAs without a site or user certificate rest in this lens, the used ones get the room */
+    var cu=cas.filter(function(c){return c.sites.some(function(n){return !hid(n);})||sites.some(function(n){return n.ca2===c.key;});});
+    cas.forEach(function(c){c.gx=null;c.tv=null;});
+    cu.forEach(function(c){var s=c.sites.filter(function(n){return !hid(n);}),t=0;s.forEach(function(n){t+=n.tv;});sites.forEach(function(n){if(n.ca2===c.key&&s.indexOf(n)<0){s.push(n);t+=n.tv;}});c.tv=s.length?t/s.length:null;});
+    spread(cu,0.07,0.035,0.955);cas=cu;
     U=[0.085,0.43,0.8];rootsAt(U[0]);
-    cas.forEach(function(c){uv(c,U[1],c.tv,1);});sites.forEach(function(n){uv(n,U[2],n.tv,2);});
-    LCOL=[{t:roots.length+" ROOT CAS",u:U[0]},{t:cas.length+" ISSUING CAS",u:U[1]},{t:nS+" SITES",u:U[2]}];LAX=null;
+    cu.forEach(function(c){uv(c,U[1],c.tv,1);});sites.forEach(function(n){uv(n,U[2],n.tv,2);});
+    LCOL=[{t:roots.length+" ROOT CAS",u:U[0]},{t:cu.length+" ISSUING CAS",u:U[1]},{t:nS+" SITES",u:U[2]}];LAX=null;
   }else if(LENS==="enroll"){
     /* enrollment: issuing CA -> method gate -> site. Public trust above, private trust below; CAs without site certificates rest */
     var G={},gl=[],act={},MO=["agent","acme","sensor","api","auto","scep","cmp","own","manual","none"];
@@ -884,7 +885,7 @@ function setLens(l){if(!LNAMES[l]||mobNo(l))l="orbit";if(l===LENS)return;setPin(
   if(LMT)lensLayout();CT={az:Math.round(CAM.az/TAU)*TAU,el:elHome(),zm:1,tx:0,ty:0};if(RM){LM=LMT;lensBodies(1);}
   lensTabs();camKick();saveState();}
 function lensTabs(){Array.prototype.forEach.call(document.querySelectorAll("#lens button"),function(b){var on=b.getAttribute("data-l")===LENS;b.setAttribute("aria-selected",on?"true":"false");b.tabIndex=on?0:-1;});}
-function lensBodies(k){N.concat(CB).forEach(function(o){if(o.gx==null){if(!(LENS==="enroll"&&o.al>0.03))o.lm=0;return;}o.lx+=(o.gx-o.lx)*k;o.ly+=(o.gy-o.ly)*k;o.lm=ease(LM*1.45-(o.ls||0)*0.45);});}
+function lensBodies(k){N.concat(CB).forEach(function(o){if(o.gx==null){if(!((LENS==="enroll"||LENS==="flow")&&o.al>0.03))o.lm=0;return;}o.lx+=(o.gx-o.lx)*k;o.ly+=(o.gy-o.ly)*k;o.lm=ease(LM*1.45-(o.ls||0)*0.45);});}
 /* flow link: horizontal S-curve on the plane */
 function lseg(A,Q,z,n,pts){var i,t,u,dx=(Q.x-A.x)*0.5;for(i=pts.length?1:0;i<=n;i++){t=i/n;u=1-t;pts.push(prj(u*u*u*A.x+3*u*u*t*(A.x+dx)+3*u*t*t*(Q.x-dx)+t*t*t*Q.x,u*u*u*A.y+3*u*u*t*A.y+3*u*t*t*Q.y+t*t*t*Q.y,z));}return pts;}
 function lroute(a,b){var g=LENS==="enroll"&&b.fqdn?(a.key===b.ca?b.gt:b.gt2):null;if(g)return lseg(g,wxy(b),0.004,12,lseg(wxy(a),g,0.004,12,[]));return lseg(wxy(a),wxy(b),0.004,24,[]);}
@@ -1538,7 +1539,7 @@ function step(dt,wm){
   if(PUL>-50&&!wm){PUL+=dt;if(PUL>2.6)PUL=-99;}
   var k=Math.min(1,dt*1.6);
   N.forEach(function(n){n.al+=((hid(n)?0:1)-n.al)*Math.min(1,k*2.5);n.flash=Math.max(0,n.flash-dt*1.5);if(n.rip>0)n.rip=Math.max(0,n.rip-dt*1.25);});
-  CB.forEach(function(c){c.al+=((hid(c)||(mob&&LENS==="life")||(LENS==="enroll"&&c.gx==null)?0:1)-c.al)*Math.min(1,k*2.5);c.flash=Math.max(0,c.flash-dt*2);});
+  CB.forEach(function(c){c.al+=((hid(c)||(mob&&LENS==="life")||((LENS==="enroll"||(LENS==="flow"&&c.sh!==0))&&c.gx==null)?0:1)-c.al)*Math.min(1,k*2.5);c.flash=Math.max(0,c.flash-dt*2);});
   N.forEach(function(n){
     if(!n.ca||n.down||!CAS[n.ca]||!VIEW.ren||TM>0||hid(n)||hid(CAS[n.ca]))return;
     if(n.next===null)n.next=Math.random()*interval(n);
