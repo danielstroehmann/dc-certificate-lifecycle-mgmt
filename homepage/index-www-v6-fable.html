@@ -9,7 +9,7 @@
 <meta name="description" content="Stroehmi PKI - the front door of a DigiCert demo PKI. A live trust orrery of every demo site: the root CAs as a binary star at the centre, internal CAs on the inner shell, internal sites, OT devices and public sites on their own orbits, CAs hosted by DigiCert on the outer dotted shell.">
 <title>Stroehmi PKI</title>
 <!--
-  TRUST ORRERY (www v6 fable, v18 "Pocket edition": 3-D model under an orbit camera; zooming in reveals expiry, method, issuer and key per site; search flies to a body; minimap; switchable layers)
+  TRUST ORRERY (www v6 fable, v19 "Everything reachable": 3-D model under an orbit camera; zooming in reveals expiry, method, issuer and key per site; search flies to a body; minimap; switchable layers)
   A composed, static orrery on stacked plates (internet, internal network, trust core): shells are evenly spaced, every body has a designed position.
   Shells inside out (radius in R = outer shell):
     core roots (trusted trio on one orbit, Product Root E1 on its own dotted orbit, dashed rim)
@@ -162,6 +162,15 @@ footer div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grp h2 em{font-style:normal;font-weight:400;letter-spacing:.04em;text-transform:none;color:var(--mute)}
 .grp h2 .n{margin-left:auto;font-weight:400;color:var(--mute);letter-spacing:0;font-variant-numeric:tabular-nums}
 .grp.int h2{color:var(--int)}.grp.ot h2{color:#3ef0b0}
+.grp.ca h2{color:#f4ecd8}
+.row.ca{cursor:pointer;padding-top:.14rem;padding-bottom:.14rem}
+.row.ca .g svg{width:100%;height:100%;display:block;overflow:visible}
+.row.ca .f{font-weight:400}
+.row.ca.rt0 .f{font-weight:600}
+.kick button:focus-visible,.tourb:focus-visible,#tmP:focus-visible,.tz:focus-visible,.tour .tb button:focus-visible{outline:1px solid rgba(212,255,79,.7);outline-offset:3px}
+.kick button:focus-visible{border-radius:3px}
+.ut{white-space:nowrap}
+@media (min-width:801px) and (max-width:1180px){.legend{font-size:.7rem;gap:.05rem .5rem}.legend dt{display:none}.cam{position:absolute;right:calc(var(--pad) + 6.4rem);top:.78rem;margin:0}.lgt{position:absolute;right:var(--pad);top:.78rem}#tmR{width:5rem}#tmO{max-width:9.5rem;overflow:hidden;text-overflow:ellipsis}.upd{margin-left:.7em}.ut{display:none}}
 .grp ul{list-style:none}
 .row{position:relative;display:grid;grid-template-columns:1.25rem minmax(0,1fr) 2.6rem .9rem;column-gap:.55rem;align-items:center;padding:.2rem .45rem;border-radius:8px;color:inherit;text-decoration:none;font-size:.8125rem;line-height:1.3;transition:background .25s,opacity .3s}
 .row::before{content:"";position:absolute;left:0;top:22%;bottom:22%;width:2px;border-radius:2px;background:var(--c);box-shadow:0 0 .5rem var(--c);opacity:0;transition:opacity .25s}
@@ -277,6 +286,7 @@ dialog.pki::backdrop{background:rgba(3,4,8,.92);-webkit-backdrop-filter:blur(6px
   <section class="grp pub"><h2>Public <em>internet</em><span class="n" id="np"></span></h2><ul id="lp"></ul></section>
   <section class="grp int"><h2>Internal <em>VPN only</em><span class="n" id="ni"></span></h2><ul id="li"></ul></section>
   <section class="grp ot"><h2>OT <em>VPN only</em><span class="n" id="no"></span></h2><ul id="lo"></ul></section>
+  <section class="grp ca"><h2>CAs <em>roots &amp; issuing</em><span class="n" id="nc"></span></h2><ul id="lc"></ul></section>
 </nav>
 
 <div id="bot">
@@ -522,6 +532,19 @@ function renderRows(){
     r.addEventListener("click",function(e){if(mob&&tapped!==n){e.preventDefault();tapped=n;hover=n;hsrc="row";}});
     n.row=r;li2.appendChild(r);(n.pub?lp:n.ot?lo:li).appendChild(li2);
   });
+  var lc=document.getElementById("lc");lc.textContent="";
+  CB.slice().sort(function(a,b){return caOrd(a)-caOrd(b)||(a.cn<b.cn?-1:1);}).forEach(function(c){
+    var l=document.createElement("li"),r=document.createElement("div"),u=N.filter(function(n){return n.ca2===c.key;}).length,k=CB.filter(function(x){return x.par===c;}).length,ns=c.sites.length;
+    var t=c.sh===0?(k?"signs "+k+" CA"+(k===1?"":"s"):"cross-signs"):(ns?ns+" site"+(ns===1?"":"s"):u?u+" user cert"+(u===1?"":"s"):"no site yet");
+    r.className="row ca"+(c.sh===0?" rt0":"");r.tabIndex=0;r.setAttribute("role","button");r.style.setProperty("--c",FAM[c.fam].c);
+    r.setAttribute("aria-label",c.cn+", "+(c.root?"root CA":c.ext?"public CA":"issuing CA")+", "+t);r.title=c.cn;
+    r.innerHTML='<span class="g" style="color:'+FAM[c.fam].c+'">'+sealSVG(c.fam)+'</span><span class="f">'+esc(c.sh===0?(c===CORE3?"Root CA G3":c===CORE1?"Enterprise CA G1":c.nts?"Product Root E1":"S/MIME Root G3"):c.ext?caName(c)+" "+caSub(c):caName(c)+(c.fam==="e1"?" E1":c.fam==="g3"?" G3":""))+'</span><span class="nt">'+t+'</span>';
+    function on(){hover=null;hoverCA=c;hsrc="row";applyFilter();}function off(){if(hoverCA===c){hoverCA=null;applyFilter();}}
+    r.addEventListener("mouseenter",on);r.addEventListener("mouseleave",off);r.addEventListener("focus",on);r.addEventListener("blur",off);
+    r.addEventListener("click",function(e){if(mob){tapped=null;on();return;}setPin(pin===c?null:c);});
+    r.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();if(!mob)setPin(pin===c?null:c);}});
+    c.row=r;l.appendChild(r);lc.appendChild(l);});
+  document.getElementById("nc").textContent=CB.length;
   document.getElementById("np").textContent=P.length;
   document.getElementById("ni").textContent=I.length;
   document.getElementById("no").textContent=O.length;
@@ -547,7 +570,7 @@ function renderLegend(){
   o+='</dd></div><div class="lgrp"><dt>CA</dt><dd>';
   o+=lgItem("c","",'<span style="color:'+FAM.g3.c+';display:inline-flex">'+sealSVG("g3")+'</span><em>Root G3</em>',"","Stroehmi Root CA G3 (core; internal G3 CAs chain to it)");
   CL.forEach(function(c){o+=lgItem("c","c:"+c.key,'<span style="color:'+FAM[c.fam].c+';display:inline-flex">'+sealSVG(c.fam)+'</span><em>'+esc(c.out?(c.fam==="le"?"Let\u2019s Encrypt "+c.cn:FAM[c.fam].l):caTag(c))+'</em><span class="cn">'+c.sites.length+'</span>',"",c.cn+(c.org?" \u2014 "+c.org:"")+" ("+SHN[c.sh]+")");});
-  o+='</dd></div><div class="lgrp"><dt>Signal</dt><dd>'+lgItem("s","s:pq",PQSVG+"ML-KEM hybrid","color:"+PQC)+lgItem("s","s:w",ringSVG(AMB)+"&lt; 25 % life &amp; &lt; 7 d","color:"+AMB)+lgItem("s","s:x",ringSVG(RED)+"expired / offline","color:"+RED)+'<span class="sc" title="The ring around a site shows how much of the certificate lifetime is left"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="1.8"/><path d="M8 2.4A5.6 5.6 0 1 1 2.4 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>ring = lifetime left</span></dd></div><div class="lgrp"><dt>Renew</dt><dd><span class="sc" title="A carrier flies from the site along the orbital track to its issuing CA, picks up the glowing certificate and brings it back; cadence is proportional to the certificate lifetime">1 trip = 1 renewal \u00b7 5 days \u2259 1 s</span></dd></div><div class="lgrp"><dt>Controls</dt><dd><span class="sc">scroll = zoom at the pointer</span><span class="sc">drag = turn \u00b7 tilt (pan when zoomed, Shift swaps)</span><span class="sc">click = fly to + pin \u00b7 again = open</span><span class="sc">Esc \u00b7 0 = composed view</span><span class="sc">+ \u2212 zoom \u00b7 arrows turn</span><span class="sc">L labels \u00b7 W trust web \u00b7 R renewals \u00b7 1\u20135 shells</span><span class="sc">/ search \u00b7 Enter flies to the match</span><span class="sc">V lens: orrery \u00b7 flow \u00b7 lifetimes</span><span class="sc">Space = play 30 days \u00b7 T = back to now</span><span class="sc">G = guided tour (\u2190 \u2192 scenes, Esc ends)</span><span class="sc">zoom in: labels gain expiry, method, issuer, key</span></dd></div>';
+  o+='</dd></div><div class="lgrp"><dt>Signal</dt><dd>'+lgItem("s","s:pq",PQSVG+"ML-KEM hybrid","color:"+PQC)+lgItem("s","s:w",ringSVG(AMB)+"&lt; 25 % life &amp; &lt; 7 d","color:"+AMB)+lgItem("s","s:x",ringSVG(RED)+"expired / offline","color:"+RED)+'<span class="sc" title="The ring around a site shows how much of the certificate lifetime is left"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="1.8"/><path d="M8 2.4A5.6 5.6 0 1 1 2.4 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>ring = lifetime left</span></dd></div><div class="lgrp"><dt>Renew</dt><dd><span class="sc" title="A carrier flies from the site along the orbital track to its issuing CA, picks up the glowing certificate and brings it back; cadence is proportional to the certificate lifetime">1 trip = 1 renewal \u00b7 5 days \u2259 1 s</span></dd></div><div class="lgrp"><dt>Controls</dt><dd><span class="sc">scroll = zoom at the pointer</span><span class="sc">drag = turn \u00b7 tilt (pan when zoomed, Shift swaps)</span><span class="sc">click = fly to + pin \u00b7 again = open</span><span class="sc">Esc \u00b7 0 = composed view</span><span class="sc">+ \u2212 zoom \u00b7 arrows turn</span><span class="sc">L labels \u00b7 W trust web \u00b7 R renewals \u00b7 1\u20135 shells</span><span class="sc">/ search \u00b7 Enter flies to the match</span><span class="sc">V lens: orrery \u00b7 flow \u00b7 lifetimes</span><span class="sc">Space = play 30 days \u00b7 T = back to now</span><span class="sc">G = guided tour (\u2190 \u2192 scenes, Esc ends)</span><span class="sc">Tab reaches every site and CA \u00b7 Enter pins a CA</span><span class="sc">zoom in: labels gain expiry, method, issuer, key</span></dd></div>';
   lgp.innerHTML='<p class="lpk"><b>PKI</b>Stroehmi Enterprise CA G1 \u00b7 Root CA G3 \u00b7 S/MIME Root CA G3 \u00b7 Product Root CA E1</p>'+o;chips();
   Array.prototype.forEach.call(document.querySelectorAll("#bot .lg"),function(e){
     e.addEventListener("mouseenter",function(){setFlt(e.getAttribute("data-f"));});
@@ -569,7 +592,8 @@ function qm(o,q){var s=o.fqdn?o.fqdn+" "+o.short+" "+o.techL+" "+METH[o.meth].l+
 function qHits(){return QS?N.filter(function(n){return !hid(n)&&qm(n,QS);}).concat(CB.filter(function(c){return !hid(c)&&qm(c,QS);})):[];}
 function qApply(){QS=qEl.value.trim().toLowerCase();var k=0;
   N.forEach(function(n){if(!n.row)return;var h=!QS||qm(n,QS);n.row.parentNode.style.display=h?"":"none";if(h)k++;});
-  [lp,li,lo].forEach(function(u){u.parentNode.style.display=QS&&!Array.prototype.some.call(u.children,function(l){return l.style.display!=="none";})?"none":"";});
+  CB.forEach(function(c){if(c.row)c.row.parentNode.style.display=!QS||qm(c,QS)?"":"none";});
+  [lp,li,lo,document.getElementById("lc")].forEach(function(u){u.parentNode.style.display=QS&&!Array.prototype.some.call(u.children,function(l){return l.style.display!=="none";})?"none":"";});
   var c=QS?CB.filter(function(x){return qm(x,QS);}).length:0,qn=document.getElementById("qn");
   qn.style.display=QS?"block":"none";qn.textContent=QS?(k+c?k+" site"+(k===1?"":"s")+(c?" \u00b7 "+c+" CA"+(c===1?"":"s"):"")+" \u00b7 Enter flies to the first":"nothing matches \u201c"+QS+"\u201d"):"";
   setFlt(null);}
@@ -577,10 +601,12 @@ qEl.addEventListener("input",qApply);
 qEl.addEventListener("keydown",function(e){e.stopPropagation();
   if(e.key==="Enter"){var h=qHits();if(h.length&&!mob){pin=null;setPin(h[0]);}}
   else if(e.key==="Escape"){qEl.value="";qApply();qEl.blur();}});
+function caOrd(c){function rk(r){return r===CORE3?1:r===CORE1?2:r.nts?4:3;}return c.sh===0?rk(c):c.ext?90:c.par?10+rk(c.par)*10+(c.out?5:0):95;}
 function applyFilter(){
   var hc=curC(),f=flt||(hc?"c:"+hc.key:null);
   idx.classList.toggle("flt",!!f);
   N.forEach(function(n){if(n.row)n.row.classList.toggle("hi",!!f&&match(n,f));});
+  CB.forEach(function(c){if(c.row)c.row.classList.toggle("hi",!!f&&caMatch(c,f));});
   Array.prototype.forEach.call(document.querySelectorAll("#bot .lg"),function(e){e.classList.toggle("on",!!f&&e.getAttribute("data-f")===f);});
 }
 
@@ -625,7 +651,7 @@ function chips(){var any=!VIEW.lab||VIEW.web||!VIEW.ren;
   Array.prototype.forEach.call(document.querySelectorAll("#leg .lg.tg"),function(e){var t=e.getAttribute("data-t"),k=t.slice(2),c=t.charAt(0),off=c==="s"?!!HIDE[k]:c==="m"?!!HIDM[k]:c==="v"?!VIEW[k]:false;
     if(t==="reset")return;e.classList.toggle("off",off);e.setAttribute("aria-pressed",off?"false":"true");if(off&&c!=="v")any=true;});
   var rs=document.querySelector("#leg .rs");if(rs)rs.hidden=!any;
-  N.forEach(function(n){if(n.row)n.row.classList.toggle("off",hid(n));});}
+  N.forEach(function(n){if(n.row)n.row.classList.toggle("off",hid(n));});CB.forEach(function(c){if(c.row)c.row.classList.toggle("off",hid(c));});}
 var BG=document.createElement("canvas"),SK=document.createElement("canvas"),STARS=[],LAB=[],NAMES=[],NMR={};
 var MSHORT={agent:"Agent",acme:"ACME",api:"API",sensor:"Sensor",own:"own CA",scep:"SCEP",cmp:"CMP",auto:"AD auto-enroll",manual:"manual"};
 function rE1(){return R*SH.E1;}
@@ -828,6 +854,8 @@ function lensLabels(old){
     var g=(site?nrad(o)*1.32+9*US:crad(o)*2+3*US)*p.k,sd=o.lsd||0;if(LAX&&site&&o.hl!=null&&!o.down)g=Math.max(g,prj(lax(o.life),o.ly,0).x-p.x+10*US);var dx=sd>0?g:sd<0?-g-w:-w/2,dy=sd?-h/2:g;
     LAB.push({o:o,id:id,site:site,k:9,x:p.x+dx,y:p.y+dy,w:w,h:h,dx:dx,dy:dy,cx:ok?ok.cx:dx,cy:ok?ok.cy:dy,al:sd>0?"left":sd<0?"right":"center",lines:lines});}
   CB.forEach(function(c){put(c,0);});N.forEach(function(n){put(n,1);});}
+document.getElementById("lens").addEventListener("keydown",function(e){if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;var ln=Object.keys(LNAMES).filter(function(l){return !(mob&&l==="flow");}),i=(ln.indexOf(LENS)+(e.key==="ArrowRight"?1:ln.length-1))%ln.length;
+  e.preventDefault();e.stopPropagation();setLens(ln[i]);var b=document.querySelector('#lens button[data-l="'+LENS+'"]');if(b)b.focus();});
 document.getElementById("lens").addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button");if(b)setLens(b.getAttribute("data-l"));});
 function vis(o){return RM?1:eo((TI-(o.dl||0))/0.7);}
 function nrad(n){return (mob?(n.pub?7:6.4):(n.pub?10.2:9.4)*US)*ZS;}
@@ -1263,7 +1291,7 @@ function draw(){
     if(r===CORE3){var xm=xp[10];cx.font="500 "+(7.6*US).toFixed(1)+"px "+SANS_C;cx.textAlign="right";cx.textBaseline="middle";cx.fillStyle="rgba("+rgb(FAM.g1.c)+","+(xa*1.3).toFixed(3)+")";cx.fillText("cross-signs",xm.x-7*US,xm.y);}cx.restore();});
   /* trust web: every issuing relation at once, thin, in the enrollment colour */
   if(VA.web>0.01){var wa=VA.web*(act?0.2:1)*LRA;cx.save();cx.lineWidth=lf?1.5*US:1.15;cx.lineCap="round";cx.lineJoin="round";
-    N.forEach(function(n){if(n.down)return;var c=n.ca&&CAS[n.ca],a;if(c){a=0.62*wa*n.al*c.al;if(a>0.01){tracePts(rt1(n,c));cx.strokeStyle="rgba("+n.rgb+","+a.toFixed(3)+")";cx.stroke();}}
+    N.forEach(function(n){if(n.down)return;var c=n.ca&&CAS[n.ca],a;if(c){a=0.62*wa*n.al*c.al;if(a>0.01){var wp=rt1(n,c);tracePts(wp);if(lf&&!LAX){var wg=cx.createLinearGradient(wp[0].x,wp[0].y,wp[wp.length-1].x,wp[wp.length-1].y);wg.addColorStop(0,"rgba("+rgb(FAM[c.fam].c)+","+(a*0.9).toFixed(3)+")");wg.addColorStop(0.5,"rgba("+n.rgb+","+a.toFixed(3)+")");wg.addColorStop(1,"rgba("+n.rgb+","+Math.min(1,a*1.25).toFixed(3)+")");cx.strokeStyle=wg;}else cx.strokeStyle="rgba("+n.rgb+","+a.toFixed(3)+")";cx.stroke();}}
       if(n.ca2&&CAT[n.ca2]){c=CAT[n.ca2];a=0.62*wa*n.al*c.al;if(a>0.01){tracePts(rt2(n,c));cx.setLineDash([4,3]);cx.strokeStyle="rgba("+rgb(METH[n.meth2].c)+","+a.toFixed(3)+")";cx.stroke();cx.setLineDash([]);}}});
     cx.restore();}
   var hiL=[],relL=[];
@@ -1425,8 +1453,8 @@ botEl.addEventListener("keydown",function(e){if(e.key!=="Enter"&&e.key!==" ")ret
 document.getElementById("zi").addEventListener("click",function(){zoomAt(C.x,C.y,1.5);});
 document.getElementById("zo").addEventListener("click",function(){zoomAt(C.x,C.y,1/1.5);});
 document.getElementById("zh").addEventListener("click",function(){setPin(null);camHome();});
-var lastOn=null;
-function sync(){var cur=curN();if(cur!==lastOn){if(lastOn&&lastOn.row)lastOn.row.classList.remove("on");if(cur&&cur.row)cur.row.classList.add("on");lastOn=cur;}syncCard();}
+var lastOn=null,lastOnC=null;
+function sync(){var cur=curN(),hc=curC();if(hc!==lastOnC){if(lastOnC&&lastOnC.row)lastOnC.row.classList.remove("on");if(hc&&hc.row)hc.row.classList.add("on");lastOnC=hc;}if(cur!==lastOn){if(lastOn&&lastOn.row)lastOn.row.classList.remove("on");if(cur&&cur.row)cur.row.classList.add("on");lastOn=cur;}syncCard();}
 /* one shared detail card: rail row, orrery node or CA */
 var card=document.getElementById("card"),cardKey=null,cardCorner=-1;
 function dd2(t,v,c){return '<dt>'+t+'</dt><dd'+(c?' class="'+c+'"':'')+'>'+v+'</dd>';}
@@ -1479,7 +1507,7 @@ function syncCard(){
   var cw=card.offsetWidth,ch=card.offsetHeight,x,y,rl=idx.getBoundingClientRect().left;
   if(dock){/* inspector: lower end of the rail; moves to the top only when it would hide the hovered row */
     x=rl+8;y=H-ch-8;
-    if(hover&&hsrc==="row"&&hover.row){var rr=hover.row.getBoundingClientRect(),yt=document.querySelector(".rh").getBoundingClientRect().bottom+6;
+    var hrw=hsrc==="row"?(hover||hoverCA):null;if(hrw&&hrw.row){var rr=hrw.row.getBoundingClientRect(),yt=document.querySelector(".rh").getBoundingClientRect().bottom+6;
       if(rr.bottom>y-4&&Math.max(0,Math.min(rr.bottom,yt+ch)-rr.top)<Math.min(rr.bottom,H)-Math.max(rr.top,y))y=yt;}
     card.style.left=Math.round(x)+"px";card.style.top=Math.round(Math.max(8,y))+"px";return;}
   /* rail collapsed: float in the stage corner that hides no body of the lit chain, then the fewest others, then the farthest */
@@ -1501,7 +1529,7 @@ function coverQA(){var sh=hover,sc=hoverCA,ss=hsrc,sp=pin,out={max:0,lit:0,targe
 var SNAP=null;try{SNAP=JSON.parse(document.getElementById("snap").textContent);}catch(e){SNAP={sites:[]};}
 function hhmm(iso){var d=new Date(iso);if(isNaN(d))return "";return ("0"+d.getUTCHours()).slice(-2)+":"+("0"+d.getUTCMinutes()).slice(-2)+" UTC";}
 function setStatus(d,mode){var st=document.getElementById("st"),dot=document.getElementById("dot");
-  st.textContent=mode==="live"?"live \u00b7 updated "+hhmm(d.generated):mode==="stale"?"live \u00b7 updated "+hhmm(d.generated)+" \u00b7 stale":"snapshot "+hhmm(d.generated);
+  var ut='<span class="ut"> \u00b7 updated '+esc(hhmm(d.generated))+'</span>';st.innerHTML=mode==="live"?"live"+ut:mode==="stale"?"live \u00b7 stale"+ut:"snapshot "+esc(hhmm(d.generated));st.title="status.json "+hhmm(d.generated);
   dot.className=mode==="live"?"":"snap";}
 var curData=null;
 function apply(d,mode){var key=JSON.stringify(d.sites);curData=d;if(key!==lastKey){lastKey=key;build(d);tmBase();size();if(RM)redraw();}setStatus(d,mode);if(mode==="live")pulse();}
@@ -1533,7 +1561,7 @@ var tq=/[?&]t=([\d.]+)/.exec(location.search),warm=tq?parseFloat(tq[1]):8;
 for(var w=0;w<warm*30;w++)step(1/30,1);
 if(tq){TI=99;CAM=camCopy(CT);}
 redraw();start();load();
-window.__www={metrics:metrics,tour:function(i){if(i==="end")tourEnd();else if(i!=null){if(!TOUR)tourStart();tourAuto(false);tourShow(i);}return TOUR?[TOUR.i,TOUR.auto,document.getElementById("tourH").textContent]:null;},tm:function(h,play){if(h!=null)tmSet(h);if(play!=null)tmPlay(!!play);return [Math.round(TM),TMN,TMX,TMP];},lens:function(l){if(l)setLens(l);return [LENS,+LM.toFixed(2)];},search:function(q){qEl.value=q;qApply();return qHits().length;},lod:function(){return LOD;},pinned:function(){return pin&&(pin.id||pin.key);},mm:function(){return [MM.x,MM.y,MM.r,MM.a];},toggle:toggle,state:function(){return {hide:HIDE,off:HIDM,view:VIEW,SH:SH,hash:location.hash};},cover:coverQA,at:function(id){var n=NODES[id]||CB.filter(function(c){return c.key===id;})[0],p=n?pos(n):null;return p?[p.x,p.y]:null;},cam:function(c){if(c){for(var k in c)CT[k]=c[k];camClamp();camKick();}return [camCopy(CAM),camCopy(CT)];},pin:function(id){setPin(id?(NODES[id]||CB.filter(function(c){return c.key===id;})[0]):null);return pin&&(pin.id||pin.key);},home:function(){setPin(null);camHome();},hover:function(id){hover=id?NODES[id]:null;hoverCA=null;hsrc="cv";applyFilter();if(RM)redraw();},hoverCA:function(k){hoverCA=k?(k==="\u0000core3"?CORE3:CB.filter(function(c){return c.key===k;})[0]):null;hover=null;applyFilter();if(RM)redraw();},filter:function(f){setFlt(f);},info:function(){return {nodes:N.length,cas:CL.map(function(c){return c.cn+"|"+c.fam+"|"+["core","int","one","pub"][c.sh]+"|"+c.sites.length;}),bubbles:bub.length,status:document.getElementById("st").textContent,
+window.__www={metrics:metrics,dbg:function(){return [hover&&hover.id,hoverCA&&hoverCA.key,hsrc,cvHover,Math.round(MX),Math.round(MY),flt];},tour:function(i){if(i==="end")tourEnd();else if(i!=null){if(!TOUR)tourStart();tourAuto(false);tourShow(i);}return TOUR?[TOUR.i,TOUR.auto,document.getElementById("tourH").textContent]:null;},tm:function(h,play){if(h!=null)tmSet(h);if(play!=null)tmPlay(!!play);return [Math.round(TM),TMN,TMX,TMP];},lens:function(l){if(l)setLens(l);return [LENS,+LM.toFixed(2)];},search:function(q){qEl.value=q;qApply();return qHits().length;},lod:function(){return LOD;},pinned:function(){return pin&&(pin.id||pin.key);},mm:function(){return [MM.x,MM.y,MM.r,MM.a];},toggle:toggle,state:function(){return {hide:HIDE,off:HIDM,view:VIEW,SH:SH,hash:location.hash};},cover:coverQA,at:function(id){var n=NODES[id]||CB.filter(function(c){return c.key===id;})[0],p=n?pos(n):null;return p?[p.x,p.y]:null;},cam:function(c){if(c){for(var k in c)CT[k]=c[k];camClamp();camKick();}return [camCopy(CAM),camCopy(CT)];},pin:function(id){setPin(id?(NODES[id]||CB.filter(function(c){return c.key===id;})[0]):null);return pin&&(pin.id||pin.key);},home:function(){setPin(null);camHome();},hover:function(id){hover=id?NODES[id]:null;hoverCA=null;hsrc="cv";applyFilter();if(RM)redraw();},hoverCA:function(k){hoverCA=k?(k==="\u0000core3"?CORE3:CB.filter(function(c){return c.key===k;})[0]):null;hover=null;applyFilter();if(RM)redraw();},filter:function(f){setFlt(f);},info:function(){return {nodes:N.length,cas:CL.map(function(c){return c.cn+"|"+c.fam+"|"+["core","int","one","pub"][c.sh]+"|"+c.sites.length;}),bubbles:bub.length,status:document.getElementById("st").textContent,
   urg:N.filter(function(n){return n.urg||n.down;}).map(function(n){return n.id+":"+(n.down?"down":n.urg);}),
   overflowX:document.documentElement.scrollWidth>window.innerWidth,scrollY:document.documentElement.scrollHeight>window.innerHeight};}};
 })();
