@@ -9,7 +9,7 @@
 <meta name="description" content="Stroehmi PKI - the front door of a DigiCert demo PKI. A live trust orrery of every demo site: the root CAs as a binary star at the centre, internal CAs on the inner shell, internal sites, OT devices and public sites on their own orbits, CAs hosted by DigiCert on the outer dotted shell.">
 <title>Stroehmi PKI</title>
 <!--
-  TRUST ORRERY (www v6 fable, v20 "The show starts by itself": 3-D model under an orbit camera; zooming in reveals expiry, method, issuer and key per site; search flies to a body; minimap; switchable layers)
+  TRUST ORRERY (www v6 fable, v21 "Enrollment": 3-D model under an orbit camera; zooming in reveals expiry, method, issuer and key per site; search flies to a body; minimap; switchable layers)
   A composed, static orrery on stacked plates (internet, internal network, trust core): shells are evenly spaced, every body has a designed position.
   Shells inside out (radius in R = outer shell):
     core roots (trusted trio on one orbit, Product Root E1 on its own dotted orbit, dashed rim)
@@ -86,7 +86,7 @@ header{animation:bootin 1s .35s both}
 .kick button:hover,.kick button:focus-visible{opacity:1}
 .kick button[aria-selected=true]{opacity:1;color:var(--snow)}
 .kick button+button{margin-left:.55em;padding-left:1.25em;background:linear-gradient(var(--hair),var(--hair)) 0 50%/1px .8em no-repeat}
-@media(max-width:800px){.kick button[data-l=flow]{display:none}.kick button{padding:.7rem 0;margin:-.7rem 0}.kick button+button{padding-left:1.25em}}
+@media(max-width:800px){.kick button[data-l=flow],.kick button[data-l=enroll]{display:none}.kick button{padding:.7rem 0;margin:-.7rem 0}.kick button+button{padding-left:1.25em}}
 #tmM{display:none}
 @media(max-width:800px){#sp{position:relative}#tmM{display:grid;place-items:center;position:absolute;z-index:3;right:.8rem;bottom:.7rem;width:2.5rem;height:2.5rem;border-radius:50%;border:1px solid rgba(212,255,79,.5);background:rgba(8,10,22,.72);color:var(--lime);padding:0;-webkit-tap-highlight-color:transparent}#tmM svg{width:.8rem;height:.8rem}#tmM.on{background:rgba(212,255,79,.16)}}
 .kick::before{content:"";width:1.6rem;height:1px;background:linear-gradient(90deg,var(--lime),rgba(63,224,255,.2))}
@@ -293,8 +293,8 @@ dialog.pki::backdrop{background:rgba(3,4,8,.92);-webkit-backdrop-filter:blur(6px
 <canvas id="orr" aria-hidden="true"></canvas>
 
 <header id="hd">
-  <p class="kick" id="lens" role="tablist" aria-label="Lens"><button type="button" role="tab" data-l="orbit" aria-selected="true" title="Shell model: where every certificate lives (V switches the lens)">Trust orrery</button><button type="button" role="tab" data-l="flow" aria-selected="false" tabindex="-1" title="The same bodies as a flow: root &rarr; issuing CA &rarr; site (V switches the lens)">Trust flow</button><button type="button" role="tab" data-l="life" aria-selected="false" tabindex="-1" title="Every site at its expiry on a time axis: what runs out first (V switches the lens)">Lifetimes</button></p>
-  <h1>Stroehmi<b>PKI</b><button type="button" class="info" id="infoBtn" aria-haspopup="dialog" aria-controls="pkiDlg" title="The roots form the core: Root CA G3, Enterprise CA G1 and S/MIME Root CA G3 (in every trust store) share one orbit; Product Root CA E1 (no trust store) orbits apart with a dashed rim. Internal CAs orbit on the inner shell, internal sites and OT devices behind the VPN perimeter, public sites further out; ICAs hosted on DigiCert ONE and public DigiCert CAs sit on the outer dotted shell. Hover a root to light the ICAs it signed. Click for the PKI hierarchy and use cases.">i<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">PKI information</span></button><button type="button" class="tourb" id="tourGo" title="Play the show again: ten scenes, about two minutes (G)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8L10.4 6z" fill="currentColor"/></svg>Tour</button></h1>
+  <p class="kick" id="lens" role="tablist" aria-label="Lens"><button type="button" role="tab" data-l="orbit" aria-selected="true" title="Shell model: where every certificate lives (V switches the lens)">Trust orrery</button><button type="button" role="tab" data-l="flow" aria-selected="false" tabindex="-1" title="The same bodies as a flow: root &rarr; issuing CA &rarr; site (V switches the lens)">Trust flow</button><button type="button" role="tab" data-l="enroll" aria-selected="false" tabindex="-1" title="How every certificate gets there: issuing CA, enrollment method, site; public and private trust (V switches the lens)">Enrollment</button><button type="button" role="tab" data-l="life" aria-selected="false" tabindex="-1" title="Every site at its expiry on a time axis: what runs out first (V switches the lens)">Lifetimes</button></p>
+  <h1>Stroehmi<b>PKI</b><button type="button" class="info" id="infoBtn" aria-haspopup="dialog" aria-controls="pkiDlg" title="The roots form the core: Root CA G3, Enterprise CA G1 and S/MIME Root CA G3 (in every trust store) share one orbit; Product Root CA E1 (no trust store) orbits apart with a dashed rim. Internal CAs orbit on the inner shell, internal sites and OT devices behind the VPN perimeter, public sites further out; ICAs hosted on DigiCert ONE and public DigiCert CAs sit on the outer dotted shell. Hover a root to light the ICAs it signed. Click for the PKI hierarchy and use cases.">i<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">PKI information</span></button><button type="button" class="tourb" id="tourGo" title="Play the show again: about two minutes (G)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8L10.4 6z" fill="currentColor"/></svg>Tour</button></h1>
   <p class="lede">Shape = technology &middot; colour = enrollment &middot; ring = lifetime</p>
   <p class="hint" id="hint" aria-hidden="true">scroll = zoom &middot; drag = turn &middot; click = focus</p>
 </header>
@@ -600,9 +600,10 @@ function renderLegend(){
 function renderSelf(){var n=NODES.www;if(!n||!n.s)return;var s=n.s,el=document.getElementById("self");if(!el)return;
   if(n.down){el.textContent="status unavailable";return;}
   el.textContent=(s.tls||"TLS")+" \u00b7 "+(n.pq?s.kex+" hybrid key exchange":prettyKex(s.kex))+" \u00b7 "+prettyKey(s.key)+" \u00b7 "+(n.fam==="self"?"self-signed (CertCentral via TLM agent pending)":s.issuer);}
-function match(n,f){return match1(n,f)||!!(f&&n.ca2&&(f==="c:"+n.ca2||f==="m:"+n.meth2));}
+function match(n,f){return match1(n,f)||!!(f&&n.ca2&&(f==="c:"+n.ca2||f==="m:"+n.meth2||(n.gt2&&f==="g:"+n.gt2.key)));}
 /* primary certificate only */
 function match1(n,f){if(!f)return true;var t=f.slice(0,2),v=f.slice(2);
+  if(t==="g:")return !!n.gt&&n.gt.key===v;if(t==="p:"){var pc=n.ca&&CAS[n.ca];return !!pc&&!n.down&&(v==="pub")===!!pc.ext;}
   if(t==="m:")return n.meth===v;if(t==="t:")return n.tech===v;if(t==="c:")return n.ca===v;
   if(t==="z:")return shK(n)===v;if(t==="q:")return qm(n,v);if(f==="s:pq")return n.pq&&!n.down;if(f==="s:w")return n.urg===1;if(f==="s:x")return n.urg===2||n.down;return true;}
 function setFlt(f){flt=f||(QS?"q:"+QS:null);applyFilter();if(RM)redraw();}
@@ -652,7 +653,7 @@ function shellTargets(){var g={C:0.16,I:0.13,O:0.13,P:0.145,H:0.19},r=SHB.E1,t={
   var s=Math.min(2.4,1/r);for(k in t)t[k]*=s;t.K=SHB.K*s;t.E1=SHB.E1*s;SHT=t;}
 function shellStep(k){var q,d,ch=0,s;for(q in SHT){d=SHT[q]-SH[q];if(Math.abs(d)>2e-4){SH[q]+=d*(RM?1:Math.min(1,k*0.55));ch=1;}else SH[q]=SHT[q];}
   SHK.forEach(function(q){SV[q]+=((HIDE[q]?0:1)-SV[q])*(RM?1:Math.min(1,k*0.8));});
-  VA.lab+=((VIEW.lab?1:0)-VA.lab)*k;VA.web+=((VIEW.web||LENS==="flow"?1:0)-VA.web)*k;
+  VA.lab+=((VIEW.lab?1:0)-VA.lab)*k;VA.web+=((VIEW.web||LENS==="flow"||LENS==="enroll"?1:0)-VA.web)*k;
   s=SH.E1/SHB.E1;ZC=Math.max(SH.E1,SH.C)+0.04*s;OUTR=Math.max(SH.H,SH.P,SH.PER+0.02*s)*1.085;return ch;}
 function saveState(){if(TOUR)return;var h=[],a=SHK.filter(function(q){return HIDE[q];}).map(function(q){return SHH[q];}),m=Object.keys(HIDM).filter(function(q){return HIDM[q];});
   if(a.length)h.push("hide="+a.join(","));if(m.length)h.push("off="+m.join(","));if(!VIEW.lab)h.push("nolabels");if(VIEW.web)h.push("web");if(!VIEW.ren)h.push("norenewals");if(LENS!=="orbit")h.push("lens="+LENS);if(NOTOUR)h.push("tour=off");
@@ -747,14 +748,16 @@ function tourSteps(){
   var g3=CB.filter(function(c){return c.par===CORE3;}),inn=g3.filter(function(c){return !c.out;}).length,cas=CB.filter(function(c){return c.sh!==0;}).length,roots=CB.filter(function(c){return c.sh===0;}).length,
     ms=[],pq=N.filter(function(n){return n.pq&&!n.down;}).length,mn=1e9,mx=0,dev=NODES["sps-02"]||N[0];
   N.forEach(function(n){if(tmAuto(n)&&ms.indexOf(n.meth)<0)ms.push(n.meth);if(n.meth2&&ms.indexOf(n.meth2)<0)ms.push(n.meth2);if(n.hl0!=null&&!n.down){mn=Math.min(mn,n.hl0);mx=Math.max(mx,n.life);}});
-  var words=["no","one","two","three","four","five","six","seven","eight","nine","ten"],mw=words[ms.length]||ms.length;
+  var words=["no","one","two","three","four","five","six","seven","eight","nine","ten"],mw=words[ms.length]||ms.length,nPu=0,nPr=0,mP={},mR={},sh=[],ml=ms.map(function(m){return GLAB[m]||m;}).join(", ");
+  N.forEach(function(n){var c=n.ca&&CAS[n.ca];if(!c||n.down)return;if(c.ext){nPu++;mP[n.meth]=1;}else{nPr++;mR[n.meth]=1;}});Object.keys(mP).forEach(function(m){if(mR[m])sh.push(GLAB[m]||m);});
   return [
    {h:"Three roots, one core",p:"Root CA G3, Enterprise CA G1 and S/MIME Root G3 circle each other: they sit in every trust store. Product Root E1 keeps its distance \u2014 no trust store knows it.",d:10,lens:"orbit",go:function(){CT.zm=2.15;CT.el=Math.min(1.25,EL0+0.2);CT.tx=CT.ty=0;camKick();}},
    {h:"Roots sign issuing CAs",p:"Root G3 signs "+(words[g3.length]||g3.length)+" issuing CAs: "+(words[inn]||inn)+" on-premises on the inner shell, "+(words[g3.length-inn]||g3.length-inn)+" hosted on DigiCert ONE on the outer one.",d:10,lens:"orbit",go:function(){setPin(CORE3);}},
    {h:"Shells show exposure",p:"Inside the dashed perimeter live the internal sites and the OT devices, reachable only through the VPN. Outside: the public sites. Every certificate sits on the shell of the network it serves.",d:10,lens:"orbit",go:function(){CT.az+=0.55;camKick();PUL=0;}},
    {h:"One device, one chain",p:dev.short+(dev.id==="sps-02"?" enrolls by SCEP at the OT Issuing CA, carries a second user certificate by CMP and speaks OPC UA to sps-01.":" and its chain up to the root.")+" Click any body to fly to its chain.",d:11,lens:"orbit",go:function(){setPin(dev);}},
    {h:"Who signs what",p:"The same bodies in a new order: "+roots+" roots, "+cas+" issuing CAs and "+N.length+" sites as one flow. Within a root, no line crosses another.",d:10,lens:"flow"},
-   {h:mw.charAt(0).toUpperCase()+mw.slice(1)+" ways to enroll",p:"TLM agent, ACME, sensor, API, SCEP, CMP, own CA \u2014 every colour is an automation path, not a person with a spreadsheet.",d:11,lens:"flow",go:function(){var k=0;setFlt("m:"+ms[0]);TOUR.iv=setInterval(function(){k++;setFlt(k%(ms.length+1)===ms.length?null:"m:"+ms[k%(ms.length+1)]);},1300);}},
+   {h:mw.charAt(0).toUpperCase()+mw.slice(1)+" ways to enroll",p:"Every certificate passes a gate: "+ml+". Requests run to the issuing CA, certificates come back \u2014 "+mw+" automation paths, not one person with a spreadsheet.",d:14,lens:"enroll",go:function(){var k=0;setFlt("m:"+ms[0]);TOUR.iv=setInterval(function(){k++;setFlt(k%(ms.length+1)===ms.length?null:"m:"+ms[k%(ms.length+1)]);},1500);}},
+   {h:"Public or private?",p:nPu+" sites carry certificates from a public CA that every browser trusts, "+nPr+" from the private Stroehmi PKI."+(sh.length?" "+sh.join(", ").replace(/, ([^,]*)$/," and $1")+" work"+(sh.length===1?"s":"")+" on both sides: the automation does not care who signs.":""),d:13,lens:"enroll",go:function(){var k=0;setFlt("p:pub");TOUR.iv=setInterval(function(){k++;setFlt(k%3===0?"p:pub":k%3===1?"p:prv":null);},3600);}},
    {h:"Short lives",p:"Every site at its expiry. The shortest certificate has "+fmtH(mn,1)+" left, the longest lifetime is "+fmtH(mx)+". What runs out first stands on top.",d:10,lens:"life"},
    {h:"30 days, 0 by hand",p:"Let time run. Every certificate renews itself at two thirds of its lifetime: more than a hundred renewals in a month, none of them by hand. Simulated from the live lifetimes.",d:18,lens:"life",go:function(){TMV=46;tmPlay(true);}},
    {h:"Ready for post-quantum",p:pq+" sites already negotiate an ML-KEM hybrid key exchange, and ML-DSA test CAs wait under Root G3 and Product Root E1.",d:10,lens:"orbit",go:function(){setFlt("s:pq");}},
@@ -792,7 +795,11 @@ document.getElementById("tourB").addEventListener("click",function(){tourNext(-1
 document.getElementById("tourA").addEventListener("click",function(){tourAuto(!TOUR.auto);});
 document.getElementById("tourX").addEventListener("click",tourEnd);
 /* ---------- lenses (v14): the same bodies in another order ---------- */
-var LENS="orbit",LM=0,LMT=0,LFL=false,LRA=1,LBF=1,LCOL=[],LNAMES={orbit:"Trust orrery",flow:"Trust flow",life:"Lifetimes"},ELT=1.52,LAX=null;
+var LENS="orbit",LM=0,LMT=0,LFL=false,LRA=1,LBF=1,LCOL=[],LNAMES={orbit:"Trust orrery",flow:"Trust flow",enroll:"Enrollment",life:"Lifetimes"},ELT=1.52,LAX=null;
+/* enrollment lens (v21): method gates between issuing CAs and sites, two territories */
+var GATES=[],GBAND=[],GHOST=[],LSK=1,GAL=0,GH=null,GNOTE="",ENL=[],ENQ=0,ENI=0,GLAB={agent:"TLM agent",acme:"ACME",sensor:"Sensor",api:"API",own:"own CA",scep:"SCEP",cmp:"CMP",auto:"AD auto-enroll",manual:"manual",none:"no TLS"};
+function mobNo(l){return mob&&(l==="flow"||l==="enroll");}
+function rrect(x,y,w,h,r){cx.beginPath();if(cx.roundRect)cx.roundRect(x,y,w,h,r);else cx.rect(x,y,w,h);}
 function elHome(){return LENS==="orbit"||mob?EL0:ELT;}
 /* fill the gaps: items with tv keep it, the others spread evenly between their neighbours; then a minimum gap */
 function spread(L,g,lo,hi){var i,j,k,n=L.length;if(!n)return;
@@ -800,9 +807,9 @@ function spread(L,g,lo,hi){var i,j,k,n=L.length;if(!n)return;
   g=Math.min(g,(hi-lo)/Math.max(1,n-1));
   for(k=0;k<3;k++){L[0].tv=Math.max(L[0].tv,lo);for(i=1;i<n;i++)L[i].tv=Math.max(L[i].tv,L[i-1].tv+g);L[n-1].tv=Math.min(L[n-1].tv,hi);for(i=n-2;i>=0;i--)L[i].tv=Math.min(L[i].tv,L[i+1].tv-g);}}
 function lensLayout(){
-  if(!camInit||LENS==="orbit"||(mob&&LENS==="flow"))return;
+  if(!camInit||LENS==="orbit"||mobNo(LENS))return;
   var hr=hdEl.getBoundingClientRect(),sx0=hr.left+4,sx1=XM-22,sy0=hr.bottom+26*US,sy1=YB-18*US;
-  if(mob){sx0=12;sx1=W-10;sy0=YT+12;sy1=YB-40;}
+  if(mob){sx0=12;sx1=W-10;sy0=YT+12;sy1=YB-40;}LSK=1;
   setCam({az:0,el:elHome(),zm:1,tx:0,ty:0},0);var tl=unprj(sx0,sy0),br=unprj(sx1,sy1);setCam(CAM,1);
   function wx(u){return tl.x+(br.x-tl.x)*u;}
   function uv(o,u,v,col){o.gx=wx(u);o.gy=tl.y+(br.y-tl.y)*(0.075+v*0.925);o.ls=clamp(v*0.75+col*0.12,0,1);if(o.lx==null){o.lx=o.gx;o.ly=o.gy;}}
@@ -823,6 +830,39 @@ function lensLayout(){
     U=[0.085,0.43,0.8];rootsAt(U[0]);
     cas.forEach(function(c){uv(c,U[1],c.tv,1);});sites.forEach(function(n){uv(n,U[2],n.tv,2);});
     LCOL=[{t:roots.length+" ROOT CAS",u:U[0]},{t:cas.length+" ISSUING CAS",u:U[1]},{t:nS+" SITES",u:U[2]}];LAX=null;
+  }else if(LENS==="enroll"){
+    /* enrollment: issuing CA -> method gate -> site. Public trust above, private trust below; CAs without site certificates rest */
+    var G={},gl=[],act={},MO=["agent","acme","sensor","api","auto","scep","cmp","own","manual","none"];
+    function vy(v){return tl.y+(br.y-tl.y)*(0.075+v*0.925);}
+    function co(c){return !c?9999:c.sh===0?rk(c)*100+99:c.lo;}
+    function terr(n){var c=n.gt&&CAS[n.ca];return !c?2:c.ext?0:1;}
+    function gate(n,m,c,sec){var k=(c.ext?"pub":"prv")+"|"+m,g=G[k];if(!g){g=G[k]={key:k,m:m,pub:!!c.ext,S:[],cas:{},n:0,tv:null,fl:0,o:0,sec:1};gl.push(g);}g.S.push(n);g.n++;g.cas[c.key]=(g.cas[c.key]||0)+1;act[c.key]=1;if(sec)n.gt2=g;else{n.gt=g;g.sec=0;}}
+    N.forEach(function(n){n.gt=n.gt2=null;});
+    sites.forEach(function(n){var c=n.ca&&CAS[n.ca],c2=n.ca2&&CAT[n.ca2];if(n.down||!METH[n.meth])return;if(c&&!hid(c))gate(n,n.meth,c,0);if(n.gt&&c2&&!hid(c2)&&METH[n.meth2])gate(n,n.meth2,c2,1);});
+    gl.forEach(function(g){var t=1e9;Object.keys(g.cas).forEach(function(k){t=Math.min(t,co(CAS[k]||CAT[k]));});g.o=t*20+MO.indexOf(g.m);});
+    sites.sort(function(a,b){return terr(a)-terr(b)||(a.gt?a.gt.o:1e9)-(b.gt?b.gt.o:1e9)||co(CAS[a.ca])-co(CAS[b.ca])||(a.short<b.short?-1:1);});
+    var nT=[0,0,0];sites.forEach(function(n){nT[terr(n)]++;});
+    var g1=nT[0]&&nT[1]?1.7:0,g2=nT[2]&&(nT[0]||nT[1])?1:0,row=1/Math.max(1,nS+g1+g2);
+    sites.forEach(function(n,j){var t=terr(n);n.tv=(j+0.5+(t>0?g1:0)+(t>1?g2:0))*row;n.lsd=1;});LSK=clamp((sy1-sy0)*0.925*row/(29.5*US),0.78,1);
+    gl.forEach(function(g){var t=0;g.S.forEach(function(n){t+=n.tv;});g.tv=t/g.S.length;});
+    var ac=cas.concat(roots).filter(function(c){return act[c.key];});
+    ac.forEach(function(c){var t=0,k=0;sites.forEach(function(n){if((n.gt&&n.ca===c.key)||(n.gt2&&n.ca2===c.key)){t+=n.tv;k++;}});c.tv=k?t/k:0.5;c.lsd=0;});
+    U=[0.05,0.27,0.52,0.765];GBAND=[];
+    [0,1].forEach(function(p){if(!nT[p])return;var i0=p?nT[0]:0,lo=sites[i0].tv-row*0.62,hi=sites[i0+nT[p]-1].tv+row*0.62,nc=0;
+      var L=gl.filter(function(g){return g.pub===!p;}).sort(function(a,b){return a.tv-b.tv||a.o-b.o;});L.forEach(function(g){nc+=g.n;});spread(L,0.085,lo+row*0.75,hi-row*0.75);
+      var C=ac.filter(function(c){return c.sh!==0&&!!c.ext===!p;}).sort(function(a,b){return a.tv-b.tv||co(a)-co(b);});spread(C,0.105,lo+row*0.9,hi-row*1.6);
+      GBAND.push({pub:!p,x0:wx(U[1]-0.09),x1:wx(1),y0:vy(lo),y1:vy(hi),n:nc,ns:nT[p]});});
+    var ar=roots.filter(function(r){return act[r.key]||ac.some(function(c){return c.par===r;});});
+    ar.forEach(function(r){var t=0,q=0;ac.forEach(function(c){if(c.par===r){t+=c.tv;q++;}});sites.forEach(function(n){if(n.gt&&n.ca===r.key){t+=n.tv;q++;}});r.tv=q?t/q:0.5;r.lsd=0;});
+    ar.sort(function(a,b){return a.tv-b.tv;});spread(ar,0.2,0.2,0.92);
+    cas.concat(roots).forEach(function(c){c.gx=null;});
+    ar.forEach(function(r){uv(r,U[0],r.tv,0);});ac.forEach(function(c){if(c.sh!==0)uv(c,U[1],c.tv,1);});sites.forEach(function(n){uv(n,U[3],n.tv,3);});
+    gl.forEach(function(g){g.x=wx(U[2]);g.y=vy(g.tv);});GATES=gl;
+    GHOST=ac.filter(function(c){return c.sh!==0&&c.ext;}).map(function(c){return {c:c,x:wx(U[0])};});
+    ENL=[];sites.forEach(function(n){if(n.gt)ENL.push([n,CAS[n.ca]]);});sites.forEach(function(n){if(n.gt2)ENL.push([n,CAT[n.ca2]]);});
+    var nA=ac.filter(function(c){return c.sh!==0;}).length,idle=cas.length-nA,nm={};gl.forEach(function(g){nm[g.m]=1;});
+    GNOTE=idle>0?idle+" issuing CA"+(idle===1?"":"s")+" without site certificates rest in this lens":"";
+    LCOL=[{t:(ar.length+GHOST.length)+" ROOT"+(ar.length+GHOST.length===1?"":"S"),u:U[0],k:"sign"},{t:nA+" ISSUING CA"+(nA===1?"":"S"),u:U[1],k:"issue via"},{t:Object.keys(nm).length+" METHODS",u:U[2],k:"to",c:"212,255,79"},{t:nS+" SITES",u:U[3]}];LAX=null;
   }else{
     /* lifetimes: sites by expiry on a square-root time axis, CAs docked left */
     var H=504;sites.forEach(function(n){H=Math.max(H,n.hl||0,n.life||0);});H*=1.04;
@@ -836,14 +876,59 @@ function lensLayout(){
   LCOL.forEach(function(c){c.x=wx(c.u);c.y0=tl.y;c.y1=br.y;});
   N.concat(CB).forEach(function(o){o.LL=null;});lsig="";
 }
-function setLens(l){if(!LNAMES[l]||(mob&&l==="flow"))l="orbit";if(l===LENS)return;setPin(null);LENS=l;LMT=l==="orbit"?0:1;saved=null;VAZ=0;
+function setLens(l){if(!LNAMES[l]||mobNo(l))l="orbit";if(l===LENS)return;setPin(null);LENS=l;LMT=l==="orbit"?0:1;saved=null;VAZ=0;
   if(LMT)lensLayout();CT={az:Math.round(CAM.az/TAU)*TAU,el:elHome(),zm:1,tx:0,ty:0};if(RM){LM=LMT;lensBodies(1);}
   lensTabs();camKick();saveState();}
 function lensTabs(){Array.prototype.forEach.call(document.querySelectorAll("#lens button"),function(b){var on=b.getAttribute("data-l")===LENS;b.setAttribute("aria-selected",on?"true":"false");b.tabIndex=on?0:-1;});}
-function lensBodies(k){N.concat(CB).forEach(function(o){if(o.gx==null){o.lm=0;return;}o.lx+=(o.gx-o.lx)*k;o.ly+=(o.gy-o.ly)*k;o.lm=ease(LM*1.45-(o.ls||0)*0.45);});}
+function lensBodies(k){N.concat(CB).forEach(function(o){if(o.gx==null){if(!(LENS==="enroll"&&o.al>0.03))o.lm=0;return;}o.lx+=(o.gx-o.lx)*k;o.ly+=(o.gy-o.ly)*k;o.lm=ease(LM*1.45-(o.ls||0)*0.45);});}
 /* flow link: horizontal S-curve on the plane */
-function lroute(a,b){var A=wxy(a),Q=wxy(b),pts=[],i,t,u,dx=(Q.x-A.x)*0.5;
-  for(i=0;i<=24;i++){t=i/24;u=1-t;pts.push(prj(u*u*u*A.x+3*u*u*t*(A.x+dx)+3*u*t*t*(Q.x-dx)+t*t*t*Q.x,u*u*u*A.y+3*u*u*t*A.y+3*u*t*t*Q.y+t*t*t*Q.y,0.004));}return pts;}
+function lseg(A,Q,z,n,pts){var i,t,u,dx=(Q.x-A.x)*0.5;for(i=pts.length?1:0;i<=n;i++){t=i/n;u=1-t;pts.push(prj(u*u*u*A.x+3*u*u*t*(A.x+dx)+3*u*t*t*(Q.x-dx)+t*t*t*Q.x,u*u*u*A.y+3*u*u*t*A.y+3*u*t*t*Q.y+t*t*t*Q.y,z));}return pts;}
+function lroute(a,b){var g=LENS==="enroll"&&b.fqdn?(a.key===b.ca?b.gt:b.gt2):null;if(g)return lseg(g,wxy(b),0.004,12,lseg(wxy(a),g,0.004,12,[]));return lseg(wxy(a),wxy(b),0.004,24,[]);}
+/* enrollment lens: ribbons issuing CA -> gate (width = certificates), then one line per site */
+function enrollLinks(wa){cx.save();cx.lineCap="round";cx.lineJoin="round";
+  GATES.forEach(function(g){var gp=prj(g.x,g.y,0.004),mc=rgb(METH[g.m].c);
+    Object.keys(g.cas).forEach(function(k){var c=CAS[k]||CAT[k],dm=0;if(!c||c.gx==null)return;g.S.forEach(function(n){if((n.gt===g?n.ca:n.ca2)===k)dm=Math.max(dm,n.dm*n.al);});
+      var a=0.5*wa*c.al*dm;if(a<0.01)return;var pts=lseg(wxy(c),g,0.004,14,[]),lg=cx.createLinearGradient(pts[0].x,pts[0].y,gp.x,gp.y);
+      lg.addColorStop(0,"rgba("+rgb(FAM[c.fam].c)+","+(a*0.8).toFixed(3)+")");lg.addColorStop(1,"rgba("+mc+","+a.toFixed(3)+")");
+      tracePts(pts);cx.strokeStyle=lg;cx.lineWidth=(1.1+1.55*Math.min(9,g.cas[k]))*US;if(g.sec)cx.setLineDash([5*US,4*US]);cx.stroke();cx.setLineDash([]);});
+    g.S.forEach(function(n){var a=0.62*wa*n.al*n.dm;if(a<0.01||n.gx==null)return;tracePts(lseg(g,wxy(n),0.004,12,[]));cx.strokeStyle="rgba("+mc+","+a.toFixed(3)+")";cx.lineWidth=1.5*US;if(n.gt2===g)cx.setLineDash([4,3]);cx.stroke();cx.setLineDash([]);});});
+  cx.restore();}
+/* the two territories: fieldset frames with a tag on the top edge */
+function enrollBands(a){a*=GAL;if(a<0.01)return;cx.save();cx.textAlign="left";cx.textBaseline="middle";
+  GBAND.forEach(function(b){var p0=prj(b.x0,b.y0,0),p1=prj(b.x1,b.y1,0),c=b.pub?"106,168,255":"244,236,216",w=p1.x-p0.x,h=p1.y-p0.y,fk="p:"+(b.pub?"pub":"prv"),on=flt===fk,off=!!flt&&/^p:/.test(flt)&&!on,lg=cx.createLinearGradient(p0.x,0,p1.x,0),k=off?0.45:1;
+    lg.addColorStop(0,"rgba("+c+","+((on?0.12:0.065)*a*k).toFixed(3)+")");lg.addColorStop(0.55,"rgba("+c+","+((on?0.05:0.025)*a*k).toFixed(3)+")");lg.addColorStop(1,"rgba("+c+","+(0.012*a).toFixed(3)+")");
+    cx.fillStyle=lg;rrect(p0.x,p0.y,w,h,15*US);cx.fill();cx.strokeStyle="rgba("+c+","+((on?0.6:0.22)*a*k).toFixed(3)+")";cx.lineWidth=1;cx.stroke();
+    var t1=b.pub?"PUBLIC TRUST":"PRIVATE TRUST",t2=b.n+" certificate"+(b.n===1?"":"s")+" \u00b7 "+(b.pub?"root in every trust store":"your own roots"),x=p0.x+22*US,f1="600 "+(8.6*US).toFixed(1)+"px "+SANS_C,f2="400 "+(9.2*US).toFixed(1)+"px "+SANS_C,w1,w2,th=19*US;
+    cx.font=f1;if(LS)cx.letterSpacing=(2.2*US).toFixed(1)+"px";w1=cx.measureText(t1).width;if(LS)cx.letterSpacing="0px";cx.font=f2;w2=XM>900?cx.measureText(t2).width+10*US:0;
+    cx.fillStyle="rgba(7,9,20,"+(0.97*a).toFixed(3)+")";rrect(x-11*US,p0.y-th/2,w1+w2+22*US,th,th/2);cx.fill();cx.strokeStyle="rgba("+c+","+((on||GH===fk?0.85:0.4)*a*k).toFixed(3)+")";cx.stroke();
+    cx.font=f1;if(LS)cx.letterSpacing=(2.2*US).toFixed(1)+"px";cx.fillStyle="rgba("+c+","+(0.96*a*k).toFixed(3)+")";cx.fillText(t1,x,p0.y+0.5);if(LS)cx.letterSpacing="0px";
+    if(w2){cx.font=f2;cx.fillStyle="rgba(232,236,255,"+(0.62*a*k).toFixed(3)+")";cx.fillText(t2,x+w1+10*US,p0.y+0.5);}
+    b.bx=x-11*US;b.by=p0.y-th/2;b.bw=w1+w2+22*US;b.bh=th;});
+  GHOST.forEach(function(h){var c=h.c,w=wxy(c),p=prj(h.x,w.y,0.004),q=prj(w.x,w.y,0.004),col=rgb(FAM[c.fam].c),al=a*c.al*c.dm*(c.lm||0),r=6.2*US;if(al<0.01)return;
+    cx.strokeStyle="rgba("+col+","+(0.42*al).toFixed(3)+")";cx.lineWidth=1.2*US;cx.setLineDash([2,4]);cx.beginPath();cx.moveTo(p.x+r*1.6,p.y);cx.lineTo(q.x-crad(c)*2.2,q.y);cx.stroke();
+    cx.setLineDash([2.2,2.6]);cx.strokeStyle="rgba("+col+","+(0.9*al).toFixed(3)+")";cx.lineWidth=1.3*US;cx.beginPath();cx.arc(p.x,p.y,r,0,TAU);cx.stroke();cx.setLineDash([]);
+    cx.fillStyle="rgba("+col+","+(0.9*al).toFixed(3)+")";cx.beginPath();cx.arc(p.x,p.y,1.9*US,0,TAU);cx.fill();
+    cx.textAlign="center";cx.font="600 "+(9.4*US).toFixed(1)+"px "+SANS_C;cx.fillText(FAM[c.fam].l+" root",p.x,p.y+r+11*US);
+    cx.font="500 "+(7*US).toFixed(1)+"px "+SANS_C;if(LS)cx.letterSpacing=(1.4*US).toFixed(1)+"px";cx.fillStyle="rgba(232,236,255,"+(0.5*al).toFixed(3)+")";cx.fillText("PUBLIC ROOT",p.x,p.y+r+22.5*US);if(LS)cx.letterSpacing="0px";cx.textAlign="left";});
+  if(GNOTE&&LCOL.length&&XM>900){var c0=LCOL[0],pn=prj(c0.x,c0.y1,0);cx.font="400 "+(8.8*US).toFixed(1)+"px "+SANS_C;cx.fillStyle="rgba(232,236,255,"+(0.46*a).toFixed(3)+")";cx.fillText(GNOTE+" \u00b7 V = next lens",pn.x-26*US,pn.y+11*US);}
+  cx.restore();}
+/* the gates: one capsule per method and territory; requests and certificates pass through */
+function enrollGates(){var a=GAL*ease((LM-0.45)*2.2)*LRA;if(a<0.01)return;cx.save();cx.textBaseline="middle";cx.textAlign="left";
+  GATES.forEach(function(g){var p=prj(g.x,g.y,0.004),mc=rgb(METH[g.m].c),dm=0,t=GLAB[g.m]||g.m,t2="\u00d7"+g.n,f1="600 "+(10.2*US).toFixed(1)+"px "+SANS_C,f2="500 "+(9*US).toFixed(1)+"px "+SANS_C,w1,w2,w,h=22*US,on=GH==="g:"+g.key,fl=Math.max(g.fl,on?1:0);
+    g.S.forEach(function(n){dm=Math.max(dm,n.dm*n.al);});
+    cx.font=f1;w1=cx.measureText(t).width;cx.font=f2;w2=cx.measureText(t2).width;w=w1+w2+29*US;var x=p.x-w/2,y=p.y-h/2,al=a*(0.22+0.78*dm);
+    if(fl>0.02){var gr=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,w*0.62);gr.addColorStop(0,"rgba("+mc+","+(0.2*fl*al).toFixed(3)+")");gr.addColorStop(1,"rgba("+mc+",0)");cx.fillStyle=gr;cx.beginPath();cx.arc(p.x,p.y,w*0.62,0,TAU);cx.fill();}
+    cx.fillStyle="rgba(7,9,20,"+(0.96*a).toFixed(3)+")";rrect(x,y,w,h,h/2);cx.fill();
+    if(g.sec)cx.setLineDash([3.5,2.5]);cx.strokeStyle="rgba("+mc+","+((0.5+0.5*fl)*al).toFixed(3)+")";cx.lineWidth=(on?1.9:1.25)*US;cx.stroke();cx.setLineDash([]);
+    cx.fillStyle="rgba("+mc+","+al.toFixed(3)+")";cx.beginPath();cx.arc(x,p.y,2.3*US,0,TAU);cx.fill();cx.beginPath();cx.arc(x+w,p.y,2.3*US,0,TAU);cx.fill();
+    cx.font=f1;cx.fillText(t,x+11*US,p.y+0.5);cx.font=f2;cx.fillStyle="rgba(232,236,255,"+(0.6*al).toFixed(3)+")";cx.fillText(t2,x+w1+18*US,p.y+0.5);
+    g.bx=x;g.by=y;g.bw=w;g.bh=h;});
+  cx.restore();}
+/* a certificate on its way home */
+function certCard(p,cr,fade,col){var w=cr*4.3,h=w*0.72,x=p.x-w/2,y=p.y-h/2;
+  cx.fillStyle="rgba(250,251,255,"+(0.97*fade).toFixed(3)+")";rrect(x,y,w,h,w*0.16);cx.fill();cx.strokeStyle="rgba("+col+","+fade.toFixed(3)+")";cx.lineWidth=1.1*US;cx.stroke();
+  cx.fillStyle="rgba(16,20,36,"+(0.72*fade).toFixed(3)+")";cx.fillRect(x+w*0.16,y+h*0.22,w*0.5,Math.max(1,h*0.11));cx.fillRect(x+w*0.16,y+h*0.47,w*0.3,Math.max(1,h*0.11));
+  cx.fillStyle="rgba("+col+","+fade.toFixed(3)+")";cx.beginPath();cx.arc(x+w*0.74,y+h*0.62,w*0.13,0,TAU);cx.fill();}
 /* site -> site relation in a lens: a bow on the side away from the labels */
 function lrel(a,b){var A=wxy(a),Q=wxy(b),pts=[],i,t,u,bx=Math.min(A.x,Q.x)-(a.fqdn?0.075:0.03)-Math.abs(Q.y-A.y)*(a.fqdn?0.3:0.2);
   for(i=0;i<=20;i++){t=i/20;u=1-t;pts.push(prj(u*u*u*A.x+3*u*u*t*bx+3*u*t*t*bx+t*t*t*Q.x,u*u*u*A.y+3*u*u*t*A.y+3*u*t*t*Q.y+t*t*t*Q.y,0.004));}return pts;}
@@ -875,13 +960,15 @@ function lensDeco(cur){var a=ease((LM-0.45)*2.2);if(a<0.01||!LCOL.length)return;
       cx.globalAlpha=HA;cx.fillStyle="rgba(6,8,18,.92)";cx.strokeStyle="rgba("+cur.rgb+",.9)";cx.lineWidth=1;cx.beginPath();if(cx.roundRect)cx.roundRect(ct.x-tw/2,ct.y-2*US,tw,17*US,8.5*US);else cx.rect(ct.x-tw/2,ct.y-2*US,tw,17*US);cx.fill();cx.stroke();
       cx.fillStyle="rgba("+cur.rgb+",1)";cx.fillText(tt,ct.x,ct.y+6.8*US);cx.globalAlpha=1;}
     if(LS)cx.letterSpacing="0px";cx.restore();return;}
+  if(GAL>0.01)enrollBands(a);
   LCOL.forEach(function(c,i){var p0=prj(c.x,c.y0,0),p1=prj(c.x,c.y1,0),pa=prj(c.x,c.y0+(c.y1-c.y0)*0.03,0),lg=cx.createLinearGradient(pa.x,pa.y,p1.x,p1.y);
     lg.addColorStop(0,"rgba(232,236,255,0)");lg.addColorStop(0.12,"rgba(232,236,255,"+(0.1*a).toFixed(3)+")");lg.addColorStop(0.88,"rgba(232,236,255,"+(0.1*a).toFixed(3)+")");lg.addColorStop(1,"rgba(232,236,255,0)");
     cx.strokeStyle=lg;cx.lineWidth=1;cx.setLineDash([1,5]);cx.beginPath();cx.moveTo(pa.x,pa.y);cx.lineTo(p1.x,p1.y);cx.stroke();cx.setLineDash([]);
-    cx.fillStyle="rgba("+(i===0?"244,236,216":i===1?"179,166,255":"200,214,255")+","+(0.78*a).toFixed(3)+")";cx.fillText(c.t,p0.x,p0.y);
-    if(i<2){var n=LCOL[i+1],q=prj((c.x+n.x)/2,c.y0,0);cx.fillStyle="rgba(232,236,255,"+(0.3*a).toFixed(3)+")";cx.fillText(i?"issues":"signs",q.x,q.y);
-      var tw=cx.measureText(i?"issues":"signs").width/2+10*US,x0=p0.x+cx.measureText(c.t).width/2+14*US,x1=prj(n.x,c.y0,0).x-cx.measureText(n.t).width/2-14*US;
-      cx.strokeStyle="rgba(232,236,255,"+(0.16*a).toFixed(3)+")";cx.beginPath();cx.moveTo(x0,q.y);cx.lineTo(q.x-tw,q.y);cx.moveTo(q.x+tw,q.y);cx.lineTo(x1,q.y);cx.moveTo(x1-5,q.y-3);cx.lineTo(x1,q.y);cx.lineTo(x1-5,q.y+3);cx.stroke();}});
+    cx.fillStyle="rgba("+(c.c||(i===0?"244,236,216":i===1?"179,166,255":"200,214,255"))+","+(0.78*a).toFixed(3)+")";cx.fillText(c.t,p0.x,p0.y);
+    if(i<LCOL.length-1){var n=LCOL[i+1],lk=c.k||(i?"issues":"signs"),x0=p0.x+cx.measureText(c.t).width/2+14*US,x1=prj(n.x,c.y0,0).x-cx.measureText(n.t).width/2-14*US,qx=(x0+x1)/2,tw=cx.measureText(lk).width/2+10*US,fit=x1-x0>2*tw+22*US;
+      if(x1-x0<16)return;
+      if(fit){cx.fillStyle="rgba(232,236,255,"+(0.3*a).toFixed(3)+")";cx.fillText(lk,qx,p0.y);}
+      cx.strokeStyle="rgba(232,236,255,"+(0.16*a).toFixed(3)+")";cx.beginPath();cx.moveTo(x0,p0.y);if(fit){cx.lineTo(qx-tw,p0.y);cx.moveTo(qx+tw,p0.y);}cx.lineTo(x1,p0.y);cx.moveTo(x1-5,p0.y-3);cx.lineTo(x1,p0.y);cx.lineTo(x1-5,p0.y+3);cx.stroke();}});
   if(LS)cx.letterSpacing="0px";cx.restore();}
 function lax(h){return LAX.x0+(LAX.x1-LAX.x0)*Math.sqrt(clamp(h,0,LAX.H)/LAX.H);}
 function lensLabels(old){
@@ -890,7 +977,7 @@ function lensLabels(old){
     var g=(site?nrad(o)*1.32+9*US:crad(o)*2+3*US)*p.k,sd=o.lsd||0;if(LAX&&site&&o.hl!=null&&!o.down)g=Math.max(g,prj(lax(o.life),o.ly,0).x-p.x+10*US);var dx=sd>0?g:sd<0?-g-w:-w/2,dy=sd?-h/2:g;
     LAB.push({o:o,id:id,site:site,k:9,x:p.x+dx,y:p.y+dy,w:w,h:h,dx:dx,dy:dy,cx:ok?ok.cx:dx,cy:ok?ok.cy:dy,al:sd>0?"left":sd<0?"right":"center",lines:lines});}
   CB.forEach(function(c){put(c,0);});N.forEach(function(n){put(n,1);});}
-document.getElementById("lens").addEventListener("keydown",function(e){if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;var ln=Object.keys(LNAMES).filter(function(l){return !(mob&&l==="flow");}),i=(ln.indexOf(LENS)+(e.key==="ArrowRight"?1:ln.length-1))%ln.length;
+document.getElementById("lens").addEventListener("keydown",function(e){if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;var ln=Object.keys(LNAMES).filter(function(l){return !mobNo(l);}),i=(ln.indexOf(LENS)+(e.key==="ArrowRight"?1:ln.length-1))%ln.length;
   e.preventDefault();e.stopPropagation();setLens(ln[i]);var b=document.querySelector('#lens button[data-l="'+LENS+'"]');if(b)b.focus();});
 document.getElementById("lens").addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button");if(b)setLens(b.getAttribute("data-l"));});
 function vis(o){return RM?1:eo((TI-(o.dl||0))/0.7);}
@@ -969,7 +1056,7 @@ function size(){
   if(!camInit){camInit=true;CT={az:0,el:EL0,zm:1,tx:0,ty:0};CAM=RM||mob?camCopy(CT):{az:-0.55,el:Math.min(1.42,EL0+0.36),zm:0.8,tx:0,ty:0};if(LENS!=="orbit"&&!mob){CT.el=ELT;CAM=camCopy(CT);}if(HCAM&&!mob){CT=HCAM;CAM=camCopy(CT);}}
   else if(mob){CT={az:0,el:EL0,zm:1,tx:0,ty:0};CAM=camCopy(CT);pin=null;}
   else if(isNaN(CT.el)||Math.abs(CT.zm-1)<0.01&&Math.abs(Math.sin(CT.az/2))<0.005)CT.el=elHome();
-  if(LENS==="flow"&&mob){LENS="orbit";LM=LMT=0;lensBodies(1);lensTabs();}
+  if(mobNo(LENS)){LENS="orbit";LM=LMT=0;lensBodies(1);lensTabs();}
   cv.style.height=HC+"px";if(cv.width!==Math.round(W*DPR)||cv.height!==Math.round(HC*DPR)){cv.width=Math.round(W*DPR);cv.height=Math.round(HC*DPR);}cx.setTransform(DPR,0,0,DPR,0,0);
   N.forEach(function(n){n.rt=n.rt2=null;});N.concat(CB).forEach(function(o){o.LL=null;o.tw=0;});
   HDR=hdEl.getBoundingClientRect();setCam(CAM,1);CORE=prj(0,0,ZP[2]);names();nameStep(1);lensLayout();if(LENS!=="orbit")lensBodies(1);LAB=[];solveLabels();paintBG();hud();
@@ -1102,8 +1189,8 @@ function caLines(c){var col=rgb(FAM[c.fam].c),L=[{t:caName(c),f:"600 "+(10.5*US)
   if(LOD>=1){u=N.filter(function(n){return n.ca2===c.key;}).length;L.push({t:(c.sites.length?"issues "+c.sites.length+" site"+(c.sites.length===1?"":"s"):"no site yet")+(u?" \u00b7 "+u+" user cert"+(u===1?"":"s"):""),f:"400 "+(8.6*US).toFixed(1)+"px "+SANS_C,h:11.5*US,c:"232,236,255",a:0.62});}
   if(LOD>=2&&c.cn!==caName(c))L.push({t:c.cn,f:"400 "+(8.2*US).toFixed(1)+"px "+SANS_C,h:11*US,c:"232,236,255",a:0.46});
   return L;}
-function siteLines(n){var L=[{t:n.short,f:"500 "+(11*US).toFixed(1)+"px "+SANS_C,h:13.5*US,c:"232,236,255",a:0.84}],s=n.s;
-  if(LOD>=1||(LM>=0.5&&!mob))L.push({t:(n.down?"offline":n.notls?"no TLS":n.hl===null?"no status":n.hl<=0?"expired":fmtH(n.hl,1)+" left")+" \u00b7 "+(MSHORT[n.meth]||METH[n.meth].l)+(LM>=0.5?" \u00b7 "+(n.pub?"public":n.ot?"OT":"internal"):""),f:"500 "+(8.8*US).toFixed(1)+"px "+SANS_C,h:11.8*US,c:n.urg>1||n.down?"255,77,109":n.urg?"255,176,32":n.rgb,a:0.9});
+function siteLines(n){var u=US*(LM>=0.5?LSK:1),en=LM>=0.5&&LENS==="enroll",L=[{t:n.short,f:"500 "+(11*u).toFixed(1)+"px "+SANS_C,h:13.5*u,c:"232,236,255",a:0.84}],s=n.s;
+  if(LOD>=1||(LM>=0.5&&!mob))L.push({t:(n.down?"offline":n.notls?"no TLS":n.hl===null?"no status":n.hl<=0?"expired":fmtH(n.hl,1)+" left")+(en?"":" \u00b7 "+(MSHORT[n.meth]||METH[n.meth].l))+(LM>=0.5?" \u00b7 "+(en?(n.pub?"public site":n.ot?"OT device":"internal site"):(n.pub?"public":n.ot?"OT":"internal")):""),f:"500 "+(8.8*u).toFixed(1)+"px "+SANS_C,h:11.8*u,c:n.urg>1||n.down?"255,77,109":n.urg?"255,176,32":n.rgb,a:0.9});
   if(LOD>=2&&s&&!n.down){L.push({t:caShort(n.fam==="self"?"":s.issuer,n.fam),f:"400 "+(8.2*US).toFixed(1)+"px "+SANS_C,h:11*US,c:"232,236,255",a:0.6});
     L.push({t:prettyKey(s.key)+" \u00b7 "+prettyKex(s.kex)+(s.tls?" \u00b7 "+s.tls.replace("TLSv","TLS "):""),f:"400 "+(8.2*US).toFixed(1)+"px "+SANS_C,h:11*US,c:"232,236,255",a:0.46});}
   return L;}
@@ -1273,7 +1360,7 @@ function pillAt(pts,t,txt,done){cx.font="600 "+(10.5*clamp(US*0.92,0.86,1.4)).to
   done.push({x:p.x,y:p.y,w:w});return p;}
 function pills(L,relL){var done=[];
   var g={},o=[],per={};
-  L.forEach(function(l){if(!MSHORT[l.m])return;var k=l.c.key+"|"+l.m;if(!g[k]){g[k]={m:l.m,c:l.c,L:[]};o.push(k);}g[k].L.push(l);});
+  L.forEach(function(l){if(!MSHORT[l.m]||(LENS==="enroll"&&LM>=0.5))return;var k=l.c.key+"|"+l.m;if(!g[k]){g[k]={m:l.m,c:l.c,L:[]};o.push(k);}g[k].L.push(l);});
   cx.save();cx.globalAlpha=HA;
   o.forEach(function(k){var e=g[k],n=e.L.length,l=e.L[n>>1],p;
     var txt=n===1?MSHORT[e.m]:MSHORT[e.m]+" \u00d7"+n;
@@ -1291,7 +1378,7 @@ function draw(){
   var i,hc=curC(),cur=curN(),curCA=hc||(cur&&cur.ca?CAS[cur.ca]:null),f=flt||(hc?"c:"+hc.key:null),k=RM?1:KT,act=!!(cur||f);
   var rev=RM?1:clamp(TI/2.1,0,1),z;FOC+=((act?1:0)-FOC)*Math.min(1,k*0.7);KD=k;
   var revP=rev*(1-ease(LM*1.7)),lf=LM>=0.5;RISE=eo(rev*1.5)*(1-ease(LM*1.5));GA=1-0.4*FOC;
-  LRA=clamp(Math.abs(LM-0.5)*3.2-0.6,0,1);LBF=clamp(Math.abs(LM-0.5)*4-1,0,1);
+  LRA=clamp(Math.abs(LM-0.5)*3.2-0.6,0,1);GAL=RM?(LENS==="enroll"?1:0):clamp(GAL+((LENS==="enroll"?1:-1))*k*0.45,0,1);LBF=clamp(Math.abs(LM-0.5)*4-1,0,1);
   if(lf!==LFL){LFL=lf;N.concat(CB).forEach(function(o){o.LL=null;o.tw=0;});lsig="";}
   shellStep(k);setCam(CAM,1);CORE=prj(0,0,ZP[2]*RISE);nameStep(k);
   var lod=CAM.zm>(LOD>1?2.05:2.2)?2:CAM.zm>(LOD>0?1.38:1.5)?1:0;if(lod!==LOD){LOD=lod;N.concat(CB).forEach(function(o){o.LL=null;});lsig="";}
@@ -1328,7 +1415,8 @@ function draw(){
     if(r===CORE3){var xm=xp[10];cx.font="500 "+(7.6*US).toFixed(1)+"px "+SANS_C;cx.textAlign="right";cx.textBaseline="middle";cx.fillStyle="rgba("+rgb(FAM.g1.c)+","+(xa*1.3).toFixed(3)+")";cx.fillText("cross-signs",xm.x-7*US,xm.y);}cx.restore();});
   /* trust web: every issuing relation at once, thin, in the enrollment colour */
   if(VA.web>0.01){var wa=VA.web*(act?0.2:1)*LRA;cx.save();cx.lineWidth=lf?1.5*US:1.15;cx.lineCap="round";cx.lineJoin="round";
-    N.forEach(function(n){if(n.down)return;var c=n.ca&&CAS[n.ca],a;if(c){a=0.62*wa*n.al*c.al;if(a>0.01){var wp=rt1(n,c);tracePts(wp);if(lf&&!LAX){var wg=cx.createLinearGradient(wp[0].x,wp[0].y,wp[wp.length-1].x,wp[wp.length-1].y);wg.addColorStop(0,"rgba("+rgb(FAM[c.fam].c)+","+(a*0.9).toFixed(3)+")");wg.addColorStop(0.5,"rgba("+n.rgb+","+a.toFixed(3)+")");wg.addColorStop(1,"rgba("+n.rgb+","+Math.min(1,a*1.25).toFixed(3)+")");cx.strokeStyle=wg;}else cx.strokeStyle="rgba("+n.rgb+","+a.toFixed(3)+")";cx.stroke();}}
+    if(lf&&GAL>0.01)enrollLinks(wa*GAL);
+    if(!(lf&&LENS==="enroll"))N.forEach(function(n){if(n.down)return;var c=n.ca&&CAS[n.ca],a;if(c){a=0.62*wa*n.al*c.al;if(a>0.01){var wp=rt1(n,c);tracePts(wp);if(lf&&!LAX){var wg=cx.createLinearGradient(wp[0].x,wp[0].y,wp[wp.length-1].x,wp[wp.length-1].y);wg.addColorStop(0,"rgba("+rgb(FAM[c.fam].c)+","+(a*0.9).toFixed(3)+")");wg.addColorStop(0.5,"rgba("+n.rgb+","+a.toFixed(3)+")");wg.addColorStop(1,"rgba("+n.rgb+","+Math.min(1,a*1.25).toFixed(3)+")");cx.strokeStyle=wg;}else cx.strokeStyle="rgba("+n.rgb+","+a.toFixed(3)+")";cx.stroke();}}
       if(n.ca2&&CAT[n.ca2]){c=CAT[n.ca2];a=0.62*wa*n.al*c.al;if(a>0.01){tracePts(rt2(n,c));cx.setLineDash([4,3]);cx.strokeStyle="rgba("+rgb(METH[n.meth2].c)+","+a.toFixed(3)+")";cx.stroke();cx.setLineDash([]);}}});
     cx.restore();}
   var hiL=[],relL=[];
@@ -1336,7 +1424,7 @@ function draw(){
   N.forEach(function(n){if(!n.ca||n.down||!CAS[n.ca])return;var c=CAS[n.ca],hi=n===cur||(f&&match1(n,f));if(!hi)return;
     var pts=rt1(n,c);hiL.push({n:n,c:c,pts:pts,m:n.meth});hiLine(pts,n.rgb,HA*n.al*c.al);});
   /* second certificate (e.g. a user cert via CMP): line to its CA in that method's colour */
-  N.forEach(function(n){if(!n.ca2||n.down)return;var c=CAT[n.ca2],hi=n===cur||(f&&(f==="c:"+n.ca2||f==="m:"+n.meth2));if(!hi)return;
+  N.forEach(function(n){if(!n.ca2||n.down)return;var c=CAT[n.ca2],hi=n===cur||(f&&(f==="c:"+n.ca2||f==="m:"+n.meth2||(n.gt2&&f==="g:"+n.gt2.key)||(f.slice(0,2)==="p:"&&match1(n,f))));if(!hi)return;
     var pts=rt2(n,c);hiL.push({n:n,c:c,pts:pts,m:n.meth2});hiLine(pts,rgb(METH[n.meth2].c),HA*n.al*c.al);});
   /* site -> site relations (OPC UA): dashed arc just outside the shell while either end is active */
   REL.forEach(function(r){var x=NODES[r[0]],y=NODES[r[1]];if(!x||!y||(cur!==x&&cur!==y))return;
@@ -1347,15 +1435,18 @@ function draw(){
     var p=ptAt(pts,sp),p2=ptAt(pts,clamp(sp+dir*0.012,0,1)),ang=(Math.abs(p2.x-p.x)+Math.abs(p2.y-p.y)>0.01)?Math.atan2(p2.y-p.y,p2.x-p.x):(b.ang||0);b.ang=ang;
     var fade=(b.ph===0?Math.min(1,b.u*6):b.ph===2?Math.min(1,(1-b.u)*6):1)*n.dm*vis(n)*n.al*c.al,sc=mob?0.85:US,cr=(mob?2.1:2.6*US),j;
     if(LAX)fade*=1-ease((LM-0.3)*3);
+    var enr=lf&&LENS==="enroll",brgb=c.key===n.ca?n.rgb:rgb(METH[n.meth2||n.meth].c);
+    if(enr&&b.ph!==1&&Math.abs(sp-0.5)<0.035){var bg=c.key===n.ca?n.gt:n.gt2;if(bg)bg.fl=1;}
     if(fade<0.01)continue;
     if(b.ph!==1){/* fading wake */
       for(j=0;j<7;j++){var s0=clamp(sp-dir*j*0.016,0,1),s1=clamp(sp-dir*(j+1)*0.016,0,1),q0=ptAt(pts,s0),q1=ptAt(pts,s1);
         cx.strokeStyle="rgba("+n.rgb+","+(0.5*fade*(1-j/7)).toFixed(3)+")";cx.lineWidth=1.3;cx.beginPath();cx.moveTo(q0.x,q0.y);cx.lineTo(q1.x,q1.y);cx.stroke();}}
     if(b.ph===1)cr*=Math.min(1,b.t/0.4);
     if(b.ph>=1){var gg=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,cr*3.4);gg.addColorStop(0,"rgba("+n.rgb+","+(0.5*fade).toFixed(3)+")");gg.addColorStop(1,"rgba("+n.rgb+",0)");cx.fillStyle=gg;cx.beginPath();cx.arc(p.x,p.y,cr*3.4,0,TAU);cx.fill();
-      cx.fillStyle="rgba(255,255,255,"+(0.95*fade).toFixed(3)+")";cx.beginPath();cx.arc(p.x,p.y,cr*0.8,0,TAU);cx.fill();}
+      if(enr)certCard(p,cr,fade,brgb);else{cx.fillStyle="rgba(255,255,255,"+(0.95*fade).toFixed(3)+")";cx.beginPath();cx.arc(p.x,p.y,cr*0.8,0,TAU);cx.fill();}}
     else{cx.save();cx.translate(p.x,p.y);cx.rotate(ang);cx.scale(sc,sc);cx.fillStyle="rgba("+n.rgb+","+(0.9*fade).toFixed(3)+")";cx.beginPath();cx.moveTo(4.2,0);cx.lineTo(-2.4,-1.9);cx.lineTo(-1.2,0);cx.lineTo(-2.4,1.9);cx.closePath();cx.fill();cx.restore();}
   }
+  if(GAL>0.01&&LM>0.4)enrollGates();
   /* bodies, back to front */
   var bodies=[];
   CB.forEach(function(c){bodies.push({c:c,p:posC(c)});});
@@ -1415,7 +1506,7 @@ function step(dt,wm){
   if(PUL>-50&&!wm){PUL+=dt;if(PUL>2.6)PUL=-99;}
   var k=Math.min(1,dt*1.6);
   N.forEach(function(n){n.al+=((hid(n)?0:1)-n.al)*Math.min(1,k*2.5);n.flash=Math.max(0,n.flash-dt*1.5);if(n.rip>0)n.rip=Math.max(0,n.rip-dt*1.25);});
-  CB.forEach(function(c){c.al+=((hid(c)||(mob&&LENS==="life")?0:1)-c.al)*Math.min(1,k*2.5);c.flash=Math.max(0,c.flash-dt*2);});
+  CB.forEach(function(c){c.al+=((hid(c)||(mob&&LENS==="life")||(LENS==="enroll"&&c.gx==null)?0:1)-c.al)*Math.min(1,k*2.5);c.flash=Math.max(0,c.flash-dt*2);});
   N.forEach(function(n){
     if(!n.ca||n.down||!CAS[n.ca]||!VIEW.ren||TM>0||hid(n)||hid(CAS[n.ca]))return;
     if(n.next===null)n.next=Math.random()*interval(n);
@@ -1423,21 +1514,26 @@ function step(dt,wm){
     n.next+=interval(n);if(n.next<0)n.next=interval(n);
     if(bub.length<24&&!bub.some(function(b){return b.n===n;}))bub.push({n:n,c:CAS[n.ca],ph:0,u:0,t:0,ang:0,v:CAS[n.ca].out?0.3:0.38});
   });
+  GATES.forEach(function(g){if(g.fl>0)g.fl=Math.max(0,g.fl-dt*2.2);});
+  if(LENS==="enroll"&&LM>0.97&&!wm&&VIEW.ren&&TM<=0&&ENL.length){ENQ-=dt;if(ENQ<=0){ENQ=0.46;var en=ENL[ENI++%ENL.length];if(bub.length<24&&!hid(en[0])&&en[1]&&!bub.some(function(b){return b.n===en[0];}))bub.push({n:en[0],c:en[1],ph:0,u:0,t:0,ang:0,v:0.52});}}
   for(var i=bub.length-1;i>=0;i--){var b=bub[i];
-    if(!NODES[b.n.id]||!CAS[b.c.key]){bub.splice(i,1);continue;}
+    if(!NODES[b.n.id]||!(CAS[b.c.key]||CAT[b.c.key])){bub.splice(i,1);continue;}
     if(b.ph===1){b.t+=dt;if(b.t>=0.45){b.ph=2;b.u=0;}continue;}
     b.u+=b.v*dt;if(b.u>=1){if(b.ph===0){b.ph=1;b.t=0;b.u=1;b.c.flash=1;}else{b.n.flash=1;b.n.rip=1;bub.splice(i,1);}}}
 }
 
 /* ---------- interaction ---------- */
 window.addEventListener("mousemove",function(e){
-  MX=e.clientX;MY=e.clientY;if(mob)return;if(DRG){drag(e);if(DRG.moved)return;}var best=null,bc=null,bd=0,x=e.clientX,y=e.clientY;
+  MX=e.clientX;MY=e.clientY;if(mob)return;if(DRG){drag(e);if(DRG.moved)return;}var best=null,bc=null,bd=0,x=e.clientX,y=e.clientY,gh=null;
   if(!(e.target.closest&&e.target.closest(".idx,a,#card,#bot,button,dialog"))&&!mmIn(x,y)){
-    N.forEach(function(n){if(hid(n))return;var p=pos(n),d=Math.hypot(p.x-x,p.y-y)-nrad(n)-9*US;if(d<bd){bd=d;best=n;}});
-    if(!best)CB.forEach(function(c){if(hid(c))return;var p=posC(c),d=Math.hypot(p.x-x,p.y-y)-crad(c)-9*US;if(d<bd){bd=d;bc=c;}});
-    if(!best&&!bc)LAB.forEach(function(L){var lx=x,ly=y;if(VIEW.lab&&!hid(L.o)&&lx>=L.x-3&&lx<=L.x+L.w+3&&ly>=L.y-2&&ly<=L.y+L.h+2){if(L.site)best=L.o;else bc=L.o;}});
+    if(GAL>0.9&&LM>0.9){GATES.forEach(function(g){if(g.bw&&x>=g.bx-3&&x<=g.bx+g.bw+3&&y>=g.by-4&&y<=g.by+g.bh+4)gh="g:"+g.key;});GBAND.forEach(function(b){if(b.bw&&x>=b.bx&&x<=b.bx+b.bw&&y>=b.by-2&&y<=b.by+b.bh+2)gh="p:"+(b.pub?"pub":"prv");});}
+    if(!gh)N.forEach(function(n){if(hid(n))return;var p=pos(n),d=Math.hypot(p.x-x,p.y-y)-nrad(n)-9*US;if(d<bd){bd=d;best=n;}});
+    if(!best&&!gh)CB.forEach(function(c){if(hid(c)||c.al<0.3)return;var p=posC(c),d=Math.hypot(p.x-x,p.y-y)-crad(c)-9*US;if(d<bd){bd=d;bc=c;}});
+    if(!best&&!bc&&!gh)LAB.forEach(function(L){var lx=x,ly=y;if(VIEW.lab&&!hid(L.o)&&lx>=L.x-3&&lx<=L.x+L.w+3&&ly>=L.y-2&&ly<=L.y+L.h+2){if(L.site)best=L.o;else bc=L.o;}});
   }
-  if(best){hover=best;hsrc="cv";if(hoverCA){hoverCA=null;applyFilter();}cvHover=true;document.body.style.cursor="pointer";}
+  if(gh!==GH){GH=gh;if(gh||(flt&&/^[gp]:/.test(flt)))setFlt(gh);}
+  if(gh){hover=null;if(hoverCA){hoverCA=null;applyFilter();}cvHover=true;document.body.style.cursor="pointer";}
+  else if(best){hover=best;hsrc="cv";if(hoverCA){hoverCA=null;applyFilter();}cvHover=true;document.body.style.cursor="pointer";}
   else if(bc){if(hoverCA!==bc){hoverCA=bc;hover=null;hsrc="cv";applyFilter();}cvHover=true;document.body.style.cursor="pointer";}
   else if(cvHover){hover=null;if(hoverCA){hoverCA=null;applyFilter();}cvHover=false;document.body.style.cursor="";}
   if(RM)redraw();
@@ -1603,7 +1699,7 @@ redraw();start();load();
 ATT=!mob&&!NOTOUR&&!tq;
 if(ATT&&location.hash.length<2){document.body.classList.add("pre");if(!RM)setTimeout(function(){PUL=0;},1300);
   setTimeout(function(){document.body.classList.remove("pre");var dl=document.getElementById("pkiDlg");if(!TOUR&&!pin&&!(dl&&dl.open)&&document.activeElement!==qEl)tourStart(true);},RM?300:2700);}
-window.__www={metrics:metrics,dbg:function(){return [hover&&hover.id,hoverCA&&hoverCA.key,hsrc,cvHover,Math.round(MX),Math.round(MY),flt];},tour:function(i){if(i==="end")tourEnd();else if(i!=null){if(!TOUR)tourStart();tourAuto(false);tourShow(i);}return TOUR?[TOUR.i,TOUR.auto,document.getElementById("tourH").textContent]:null;},tm:function(h,play){if(h!=null)tmSet(h);if(play!=null)tmPlay(!!play);return [Math.round(TM),TMN,TMX,TMP];},lens:function(l){if(l)setLens(l);return [LENS,+LM.toFixed(2)];},search:function(q){qEl.value=q;qApply();return qHits().length;},lod:function(){return LOD;},pinned:function(){return pin&&(pin.id||pin.key);},mm:function(){return [MM.x,MM.y,MM.r,MM.a];},toggle:toggle,state:function(){return {hide:HIDE,off:HIDM,view:VIEW,SH:SH,hash:location.hash};},cover:coverQA,at:function(id){var n=NODES[id]||CB.filter(function(c){return c.key===id;})[0],p=n?pos(n):null;return p?[p.x,p.y]:null;},cam:function(c){if(c){for(var k in c)CT[k]=c[k];camClamp();camKick();}return [camCopy(CAM),camCopy(CT)];},pin:function(id){setPin(id?(NODES[id]||CB.filter(function(c){return c.key===id;})[0]):null);return pin&&(pin.id||pin.key);},home:function(){setPin(null);camHome();},hover:function(id){hover=id?NODES[id]:null;hoverCA=null;hsrc="cv";applyFilter();if(RM)redraw();},hoverCA:function(k){hoverCA=k?(k==="\u0000core3"?CORE3:CB.filter(function(c){return c.key===k;})[0]):null;hover=null;applyFilter();if(RM)redraw();},filter:function(f){setFlt(f);},info:function(){return {nodes:N.length,cas:CL.map(function(c){return c.cn+"|"+c.fam+"|"+["core","int","one","pub"][c.sh]+"|"+c.sites.length;}),bubbles:bub.length,status:document.getElementById("st").textContent,
+window.__www={metrics:metrics,gates:function(){return GATES.map(function(g){return [g.key,g.n,Math.round(g.bx),Math.round(g.by),Math.round(g.bw),g.sec];}).concat(GBAND.map(function(b){return [b.pub?"PUB":"PRV",b.n,Math.round(b.bx),Math.round(b.by),Math.round(b.bw),b.ns];}));},dbg:function(){return [hover&&hover.id,hoverCA&&hoverCA.key,hsrc,cvHover,Math.round(MX),Math.round(MY),flt];},tour:function(i){if(i==="end")tourEnd();else if(i!=null){if(!TOUR)tourStart();tourAuto(false);tourShow(i);}return TOUR?[TOUR.i,TOUR.auto,document.getElementById("tourH").textContent]:null;},tm:function(h,play){if(h!=null)tmSet(h);if(play!=null)tmPlay(!!play);return [Math.round(TM),TMN,TMX,TMP];},lens:function(l){if(l)setLens(l);return [LENS,+LM.toFixed(2)];},search:function(q){qEl.value=q;qApply();return qHits().length;},lod:function(){return LOD;},pinned:function(){return pin&&(pin.id||pin.key);},mm:function(){return [MM.x,MM.y,MM.r,MM.a];},toggle:toggle,state:function(){return {hide:HIDE,off:HIDM,view:VIEW,SH:SH,hash:location.hash};},cover:coverQA,at:function(id){var n=NODES[id]||CB.filter(function(c){return c.key===id;})[0],p=n?pos(n):null;return p?[p.x,p.y]:null;},cam:function(c){if(c){for(var k in c)CT[k]=c[k];camClamp();camKick();}return [camCopy(CAM),camCopy(CT)];},pin:function(id){setPin(id?(NODES[id]||CB.filter(function(c){return c.key===id;})[0]):null);return pin&&(pin.id||pin.key);},home:function(){setPin(null);camHome();},hover:function(id){hover=id?NODES[id]:null;hoverCA=null;hsrc="cv";applyFilter();if(RM)redraw();},hoverCA:function(k){hoverCA=k?(k==="\u0000core3"?CORE3:CB.filter(function(c){return c.key===k;})[0]):null;hover=null;applyFilter();if(RM)redraw();},filter:function(f){setFlt(f);},info:function(){return {nodes:N.length,cas:CL.map(function(c){return c.cn+"|"+c.fam+"|"+["core","int","one","pub"][c.sh]+"|"+c.sites.length;}),bubbles:bub.length,status:document.getElementById("st").textContent,
   urg:N.filter(function(n){return n.urg||n.down;}).map(function(n){return n.id+":"+(n.down?"down":n.urg);}),
   overflowX:document.documentElement.scrollWidth>window.innerWidth,scrollY:document.documentElement.scrollHeight>window.innerHeight};}};
 })();
